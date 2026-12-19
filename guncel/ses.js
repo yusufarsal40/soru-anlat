@@ -1,0 +1,6 @@
+// Ses üretimi ayrı iş parçacığında: arayüz donmaz.
+const {parentPort,workerData}=require('worker_threads');const path=require('path');
+const SES=workerData.sesler;const sherpa=require('module').createRequire(path.join(workerData.kok,'main.js'))('sherpa-onnx-node');const acik={};
+function ac(v){if(!acik[v]){const d=path.join(SES,v);acik[v]=new sherpa.OfflineTts({model:{vits:{model:path.join(d,'model.onnx'),tokens:path.join(d,'tokens.txt'),dataDir:path.join(SES,'espeak-ng-data')},numThreads:2,provider:'cpu',debug:false},maxNumSentences:1})}return acik[v]}
+function wav(s,hz){const b=Buffer.alloc(44+s.length*2);b.write('RIFF',0);b.writeUInt32LE(36+s.length*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(hz,24);b.writeUInt32LE(hz*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(s.length*2,40);for(let i=0;i<s.length;i++)b.writeInt16LE(Math.max(-1,Math.min(1,s[i]))*32767|0,44+i*2);return b}
+parentPort.on('message',({id,metin,ses})=>{try{const a=ac(ses).generate({text:metin,sid:0,speed:1,enableExternalBuffer:false});parentPort.postMessage({id,veri:wav(a.samples,a.sampleRate)})}catch(e){parentPort.postMessage({id,hata:String(e&&e.message||e)})}});

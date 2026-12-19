@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soru anlatıcı</title>
+<meta name="claude:search" content="Türkçe ders stüdyosu: soru fotoğrafını çözen ya da istenen konuyu anlatan sesli, çizimli video dersler hazırlar. Yazılı anlatım, mini test, hafıza kartları, aralıklı tekrar, ders kütüphanesi ve takip sorusuna yeni video içerir. Mavi ve sarı arayüz, kareli tahta, konuşan kalem öğretmen. AI tutor, homework solver, lesson video maker, flashcards.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Patrick+Hand&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14151a);--ink:light-dark(#17181c,#f3f2ec);--paper:light-dark(#fff,#1e2027);--soft:light-dark(#f1f2f6,#292c35);--grid:light-dark(#dfe8f5,#292d38);--blue:light-dark(#1f3fc4,#a3b6ff);--band:light-dark(#1f3fc4,#1b2d82);--sun:#ffd83d;--red:light-dark(#d3261f,#ff8a80);--ok:light-dark(#0b7a53,#6fdcb0);--mute:light-dark(#565862,#b3b4bd);--line:light-dark(#d3d6de,#41444f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0}h2{font-size:24px;line-height:1.15;font-weight:800;margin:0 0 14px}h3{font-size:18px;line-height:1.25;margin:20px 0 4px}p{margin:0 0 8px}
+button,select,.btn{font:600 16px/1.2 Figtree,system-ui,sans-serif;min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.main{background:var(--blue);color:light-dark(#fff,#11131c)}button.sari{background:var(--sun);color:#17181c}button:disabled{opacity:.5;cursor:default}
+textarea,input[type=text]{font:16px/1.4 Figtree,system-ui,sans-serif;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px #17181c}svg.i{width:20px;height:20px;fill:currentColor;flex:none}[hidden]{display:none!important}.s{font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#ust{background:var(--band);color:#fff;position:sticky;top:0;z-index:5}#ust .w{display:flex;align-items:center;gap:16px;min-height:64px}#marka{font-size:20px;font-weight:800;margin-right:auto;background:none;color:#fff;padding:0}
+#nav{display:flex;gap:4px}#nav button{background:none;color:#fff}#nav button[aria-current=page]{background:var(--sun);color:#17181c}
+#sesac{display:flex;align-items:center;gap:8px;font-weight:600}#yuva{width:44px;height:44px;flex:none}
+@media(max-width:760px){#nav{position:fixed;z-index:6;inset:auto 0 0;background:var(--band);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}#nav button{flex:1;flex-direction:column;gap:3px;padding:6px 2px;font-size:13px}body{padding-bottom:84px}}
+</style>
+<header id="ust"><div class="w"><button type="button" id="marka" data-git="ana">Soru anlatıcı</button>
+<nav id="nav" aria-label="Bölümler">
+<button type="button" data-git="ana"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg>Stüdyo</button>
+<button type="button" data-git="konular"><svg class="i" viewBox="0 0 24 24"><path d="M3 4h8v7H3zm10 0h8v7h-8zM3 13h8v7H3zm10 0h8v7h-8z"/></svg>Konular</button>
+<button type="button" data-git="dersler"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v14H3zm7 3.500v7l6-3.500z" fill-rule="evenodd"/></svg>Derslerim</button>
+<button type="button" data-git="tekrar"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h13v13h-2V5H7zM4 7h12v14H4z"/></svg>Tekrar</button></nav>
+<div id="sesac" hidden><span id="sesyaz">Sesi aç</span><div id="yuva"></div></div></div></header>
+
+<style>
+#is{background:var(--sun);color:#17181c}#is .w{padding-block:16px;display:grid;gap:10px}#msg{font-weight:800;font-size:18px;margin:0}#plist{margin:0;padding-left:22px;columns:2;column-gap:28px}#plist:empty{display:none}@media(max-width:600px){#plist{columns:1}}#is .row,#sec{display:flex;flex-wrap:wrap;gap:8px}#is button{background:#17181c;color:#fff}
+#yol{height:6px;border-radius:3px;background:#0003;overflow:hidden}#yol i{display:block;height:100%;width:30%;background:#17181c;animation:yol 1.6s ease-in-out infinite alternate}@keyframes yol{to{transform:translateX(233%)}}
+</style>
+<section id="is" role="status" hidden><div class="w"><p id="msg"></p><p id="sure" aria-hidden="true" style="margin:0"></p><div id="yol"><i></i></div><ol id="plist"></ol><div id="sec" hidden></div><div class="row"><button type="button" id="iptal">Vazgeç</button><button type="button" id="yeniden" hidden>Yeniden dene</button></div></div></section>
+
+<style>
+#kahraman{background:var(--band);color:#fff;padding-block:28px 40px}#kahraman .w{display:grid;gap:24px;align-items:end}@media(min-width:900px){#kahraman .w{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
+#kahraman h1{margin-bottom:20px}#form{background:var(--paper);color:var(--ink);border-radius:16px;padding:16px;display:grid;gap:12px}
+.seg{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px}.seg button{flex:1;background:none;padding-inline:6px}.seg button[aria-pressed=true],.seg button[aria-selected=true]{background:var(--blue);color:light-dark(#fff,#11131c)}
+.ayar{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.ayar label{font-size:14px;font-weight:600;display:grid;gap:4px}.ayar select{width:100%;justify-content:start}
+.row{display:flex;gap:10px;flex-wrap:wrap}#form .row>*{flex:1 1 150px}#prev img{display:block;max-width:100%;max-height:240px;border-radius:10px;margin-bottom:8px}#foto{position:absolute;opacity:0;width:1px;height:1px}#foto:focus-visible+label{outline:3px solid var(--red)}.drop{outline:4px dashed var(--sun);outline-offset:4px}
+#sahne{position:relative;height:340px;display:none}@media(min-width:900px){#sahne{display:block}}#sahne svg{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<main>
+<div id="s-ana">
+<section id="kahraman"><div class="w"><div><h1>Bugün ne öğrenelim?</h1>
+<form id="form"><div class="seg"><button type="button" id="mKonu" aria-pressed="true">Konu anlat</button><button type="button" id="mSoru" aria-pressed="false">Soru çöz</button></div>
+<div id="prev" hidden><img id="pimg" alt="Yüklediğin soru"><div class="row" style="justify-content:start"><button type="button" id="don">Döndür</button><button type="button" id="sil">Kaldır</button></div></div>
+<textarea id="not" rows="3" aria-label="Konu ya da soru"></textarea>
+<div class="ayar" id="ayarlar"><label>Sınıf<select id="sinif"><option>8. sınıf (LGS)</option><option>9. sınıf</option><option>10. sınıf</option><option selected>11. sınıf</option><option>12. sınıf</option><option>TYT</option><option>AYT</option><option>SAT</option><option>Üniversite</option></select></label>
+<label>Uzunluk<select id="boy"><option value="4">Kısa özet</option><option value="6" selected>Normal ders</option><option value="9">Detaylı ders</option></select></label>
+<label>Anlatım<select id="tarz"><option>Sade ve net</option><option>Sınav odaklı, taktikli</option><option>Hikâye gibi</option><option>Esprili</option><option>Sıfırdan, çok basit</option></select></label></div>
+<div class="row"><input type="file" id="foto" accept="image/*"><label class="btn" for="foto"><svg class="i" viewBox="0 0 24 24"><path d="M9 4 7.500 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.500L15 4zm3 4.500a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9z"/></svg>Fotoğraf ekle</label><button class="sari" id="coz">Videoyu hazırla</button></div></form></div>
+<div id="sahne" aria-hidden="true"></div></div></section>
+
+<style>
+.bol{padding-block:36px 0}#ist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-bottom:1.5px solid var(--line);padding-block:22px}#ist b{display:block;font-size:34px;line-height:1.05;font-weight:800;color:var(--blue)}
+.karolar{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.karo{min-height:116px;flex-direction:column;align-items:flex-start;justify-content:space-between;color:#fff;font-size:17px;border-radius:14px;text-align:start}.karo span{font:34px/1 "Patrick Hand",cursive}
+.liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}.dk{display:grid;grid-template-rows:auto 1fr;border-radius:14px;overflow:hidden;background:var(--soft);position:relative}.dk .kap{border-radius:0;min-height:112px;color:#fff;align-items:flex-end;justify-content:space-between;font:26px/1.1 "Patrick Hand",cursive;text-align:start;padding:14px;width:100%}.dk .alt{padding:8px 8px 8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bas{display:flex;justify-content:space-between;align-items:center;gap:12px}.bas h2{margin:0}.bas{margin-bottom:14px}
+</style>
+<div class="w"><div id="ist"><div><b id="iSeri">0</b>gün seri</div><div><b id="iDers">0</b>ders</div><div><b id="iTest">–</b>test başarısı</div></div>
+<section class="bol"><div class="bas"><h2>Son dersler</h2><button type="button" data-git="dersler">Tümü</button></div><div class="liste" id="sonlar"></div></section>
+<section class="bol"><h2>Ders seç</h2><div class="karolar" id="karolar"></div></section></div></div>
+
+<style>
+#kcip{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 14px;margin-inline:-4px}#kcip button{flex:none}#kcip button[aria-pressed=true]{background:var(--blue);color:light-dark(#fff,#11131c)}
+#klist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));column-gap:28px}#klist button{background:none;border-radius:0;border-bottom:1.5px solid var(--line);justify-content:space-between;text-align:start;min-height:56px;padding-inline:4px}#klist svg{color:var(--blue)}
+</style>
+<div id="s-konular" class="w" hidden><section class="bol"><h2>Konu kütüphanesi</h2><p class="s">Konuya dokun, ders hemen hazırlansın. Sınıf, uzunluk ve anlatım Stüdyo'daki seçimine göre olur.</p><div id="kcip"></div><div id="klist"></div></section></div>
+
+<div id="s-dersler" class="w" hidden><section class="bol"><h2>Derslerim</h2><input type="text" id="ara" aria-label="Derslerde ara" placeholder="Derslerde ara"><p id="geriAl" role="status" hidden style="margin-top:12px">Ders silindi. <button type="button" id="geriB">Geri al</button></p><div class="liste" id="gec" style="margin-top:16px"></div><p class="s" style="margin-top:14px">Dersler ve tekrar kartları yalnızca bu cihazda, bu tarayıcıda saklanır.</p></section></div>
+
+<style>
+#tk{max-width:640px;margin:auto}.kart{width:100%;min-height:260px;border-radius:18px;background:var(--sun);color:#17181c;flex-direction:column;font:28px/1.3 "Patrick Hand",cursive;padding:24px;overflow-wrap:anywhere}.kart.arka{background:var(--band);color:#fff}.kart small{font:600 14px/1.4 Figtree,sans-serif}
+.kb{display:flex;gap:10px;margin-top:12px}.kb button{flex:1}
+</style>
+<div id="s-tekrar" class="w" hidden><section class="bol" id="tk"><h2>Günün tekrarı</h2><p class="s" id="tsay"></p><div id="tkart"></div></section></div>
+
+<style>
+#s-ders{padding-block:20px 0}#grid{display:grid;gap:20px;align-items:start}@media(min-width:1000px){#grid{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
+#dbas{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:14px}#dbas h1{font-size:30px;flex:1 1 260px}
+#player{background:light-dark(#17181c,#0b0c0f);color:#fff;border-radius:16px;overflow:hidden}#player:fullscreen{display:flex;flex-direction:column;border-radius:0}#player:fullscreen #tahta{flex:1;height:auto;min-height:0}
+#tahta{container-type:inline-size;color:var(--ink);height:clamp(350px,50vh,600px);background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 24px,var(--paper);display:flex;flex-direction:column;font:22px/1.4 "Patrick Hand",cursive;position:relative}
+#adim{font:28px/1.15 "Patrick Hand",cursive;color:#17181c;background:var(--sun);align-self:flex-start;max-width:calc(100% - 28px);padding:8px 18px;margin:0 0 12px;border-radius:0 0 12px 0}
+#ic{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:0 18px 12px}#ciz{flex:none;height:200px}#ciz svg{width:100%;height:100%;display:block}#yaz{flex:1;overflow-y:auto}#yaz div{padding:3px 0;overflow-x:auto;overflow-y:hidden}#yaz .yeni{animation:yaz 1.1s linear both}
+#yaz .formul{border:2px solid var(--blue);border-radius:10px;padding:8px 14px;margin:6px 0;font-size:25px;color:var(--blue);width:fit-content;max-width:100%}#yaz .dikkat{color:var(--red)}#yaz .tanim{background:light-dark(#fff3b8,#4a3f0c);padding:6px 10px;border-radius:8px;margin:4px 0}#yaz .madde::before{content:"•  ";color:var(--blue)}
+@container(min-width:620px){#ic{flex-direction:row;gap:20px}#ciz{flex:0 0 52%;height:auto}#yaz{font-size:25px}}
+@keyframes yaz{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes cz{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes bel{from{opacity:0}}.c{stroke-dasharray:1;animation:cz 1.3s ease both}.o{animation:bel .6s both}
+#son{position:absolute;inset:0;background:light-dark(#1f3fc4f2,#1b2d82f5);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font:32px/1.2 "Patrick Hand",cursive;text-align:center;padding:20px}
+#altb{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:8px 16px 4px;min-height:92px}#alt{margin:0;font-size:17px;line-height:1.45}#mas svg{width:64px;height:82px;display:block}.agiz{transform-box:fill-box;transform-origin:center}.konus .agiz{animation:agiz .32s ease-in-out infinite alternate}@keyframes agiz{from{transform:scaleY(.3)}to{transform:scaleY(1.25)}}
+#bar{display:flex;gap:4px;padding:0 14px}#bar button{flex:1;min-height:32px;padding:12px 0;background:none;border-radius:4px}#bar i{display:block;width:100%;height:8px;border-radius:4px;background:#ffffff3a;overflow:hidden}#bar b{display:block;height:100%;background:var(--sun)}
+#ctl{display:flex;flex-wrap:wrap;gap:8px;padding:2px 14px 14px}#ctl button:not(.sari),#ctl select{background:#32343c;color:#fff}#ctl select{padding-inline:10px}#oynat{flex:1 1 130px}#sesnot{padding:0 14px 12px;font-size:14px;color:#d6d7dc;margin:0}
+#sag{border:1.5px solid var(--line);border-radius:16px;padding:14px}#sag [role=tabpanel]{padding:16px 4px 4px}#yazili{overflow-wrap:break-word}#yazili h3{color:var(--blue)}#yazili p,#cvp{overflow-x:auto;overflow-y:hidden}#yazili button{background:none;color:var(--blue);padding:0;min-height:44px;font-size:18px;text-align:start}#cevap{font-weight:800;font-size:20px;color:var(--red)}
+.soru{border-bottom:1.5px solid var(--line);padding-bottom:16px;margin-bottom:16px}.soru>p:first-child{font-weight:600}.sik{width:100%;justify-content:flex-start;text-align:start;margin-top:8px;font-weight:400}.sik.d{outline:2.500px solid var(--ok);font-weight:800}.sik.y{outline:2.500px solid var(--red)}.sik:disabled{opacity:1}
+#sor{display:grid;gap:10px}#cvp:empty{display:none}#kn{text-align:center;margin:10px 0 0}
+</style>
+<div id="s-ders" class="w" hidden><div id="dbas"><h1 id="dad"></h1><button type="button" id="ustd" hidden>Önceki derse dön</button></div><div id="grid">
+<section id="player" aria-label="Video anlatım"><div id="tahta"><h2 id="adim"></h2><div id="ic"><div id="ciz"></div><div id="yaz"></div></div><div id="son" hidden><span>Ders bitti. Aklında kaldı mı?</span><div class="row" style="justify-content:center"><button type="button" class="sari" id="sonT">Mini teste geç</button><button type="button" id="sonB">Baştan izle</button></div></div></div>
+<div id="altb"><div id="mas" aria-hidden="true"></div><p id="alt"></p></div><div id="bar"></div>
+<div id="ctl"><button type="button" id="geri" aria-label="Önceki bölüm"><svg class="i" viewBox="0 0 24 24"><path d="M6 5h2.500v14H6zM20 5v14L9.500 12z"/></svg></button><button type="button" id="oynat" class="sari">Dinle</button><button type="button" id="ileri" aria-label="Sonraki bölüm"><svg class="i" viewBox="0 0 24 24"><path d="M15.500 5H18v14h-2.500zM4 5v14l10.500-7z"/></svg></button>
+<select id="hiz" aria-label="Hız"><option value=".8">0,8x</option><option value="1" selected>1x</option><option value="1.25">1,25x</option><option value="1.5">1,5x</option></select><select id="ses" aria-label="Ses"><option value="buttery">Ses 1</option><option value="airy">Ses 2</option><option value="glassy">Ses 3</option><option value="rounded">Ses 4</option></select><button type="button" id="tam" hidden>Tam ekran</button></div>
+<p id="sesnot" role="status" hidden></p><div id="cihazk" style="padding:0 14px 14px" hidden><button type="button" id="cihaz" class="sari" style="width:100%">Telefonun sesiyle dinle</button></div></section>
+<section id="sag"><div class="seg" role="tablist" id="tabs"><button type="button" role="tab" data-t="yazi" id="t-yazi" aria-controls="p-yazi">Yazılı</button><button type="button" role="tab" data-t="test" id="t-test" aria-controls="p-test">Test</button><button type="button" role="tab" data-t="kart" id="t-kart" aria-controls="p-kart">Kartlar</button><button type="button" role="tab" data-t="sor" id="t-sor" aria-controls="p-sor">Sor</button></div>
+<div role="tabpanel" id="p-yazi" aria-labelledby="t-yazi"><p id="ornek" class="s">Örnek ders.</p><div id="yazili"></div><p id="cevap"></p></div>
+<div role="tabpanel" id="p-test" aria-labelledby="t-test" hidden></div><div role="tabpanel" id="p-kart" aria-labelledby="t-kart" hidden></div>
+<form role="tabpanel" id="p-sor" aria-labelledby="t-sor" hidden><div id="sor"><textarea id="soru2" rows="3" aria-label="Takip sorusu" placeholder="Burayı neden böyle yaptık?"></textarea><button class="main" id="sorv">Videolu anlat</button><button type="button" id="sorb">Kısa yazılı cevap</button><div id="cvp" role="status"></div></div></form></section>
+</div></div>
+</main><div style="height:56px"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const tex=s=>{try{return katex.renderToString(s,{throwOnError:false})}catch{return esc(s)}};
+const rich=s=>String(s??'').split(/\$+([^$]+)\$+/).map((p,i)=>i%2?tex(p):esc(p)).join('');
+
+// --- güvenli matematik ifadesi okuyucu (eval yok) ---
+const FN={sin:Math.sin,cos:Math.cos,tan:Math.tan,cot:x=>1/Math.tan(x),sqrt:Math.sqrt,abs:Math.abs,ln:Math.log,log:Math.log10,exp:Math.exp,asin:Math.asin,acos:Math.acos,atan:Math.atan};
+function derle(s){
+  const t=String(s).toLowerCase().replace(/π/g,'pi').replace(/\*\*/g,'^').match(/\d*\.?\d+|[a-z]+|[-+*\/^()]/g)||[];let i=0;
+  const ex=()=>{let a=te();while(t[i]==='+'||t[i]==='-'){const o=t[i++],l=a,r=te();a=o==='+'?x=>l(x)+r(x):x=>l(x)-r(x)}return a};
+  const te=()=>{let a=un();while(i<t.length&&!/^[-+)]$/.test(t[i])){const o=/^[*\/]$/.test(t[i])?t[i++]:'*',l=a,r=un();a=o==='*'?x=>l(x)*r(x):x=>l(x)/r(x)}return a};
+  const un=()=>{if(t[i]==='-'){i++;const a=un();return x=>-a(x)}if(t[i]==='+')i++;return po()};
+  const po=()=>{const a=at();if(t[i]==='^'){i++;const b=un();return x=>Math.pow(a(x),b(x))}return a};
+  const at=()=>{const k=t[i++];if(k===undefined)throw Error('ifade');if(k==='('){const a=ex();i++;return a}if(/\d/.test(k))return()=>+k;if(k==='x')return x=>x;if(k==='pi')return()=>Math.PI;if(k==='e')return()=>Math.E;if(FN[k]){const a=at();return x=>FN[k](a(x))}throw Error('ifade')};
+  return ex()}
+const num=v=>{if(typeof v==='number')return v;try{return derle(v)(0)}catch{return NaN}};
+
+// --- çizim ---
+const RENK={mavi:'var(--blue)',kirmizi:'var(--red)',siyah:'var(--ink)',gri:'var(--mute)'};
+const piAd=k=>{if(!k)return'0';const n=Math.abs(k),s=k<0?'-':'';return s+(n%2?(n===1?'':n)+'π/2':(n===2?'':n/2)+'π')};
+function cizim(c,k){
+  if(!c||!Array.isArray(c.ogeler))return'';
+  const W=400,H=280,e=!!c.eksen,xr=(c.x||[0,100]).map(num),yr=(c.y||[0,70]).map(num),p=e?26:14;
+  if(![...xr,...yr].every(isFinite)||xr[0]>=xr[1]||yr[0]>=yr[1])return'';
+  let sx=(W-2*p)/(xr[1]-xr[0]),sy=(H-2*p)/(yr[1]-yr[0]);if(!e||c.esit)sx=sy=Math.min(sx,sy);
+  const ox=(W-sx*(xr[1]-xr[0]))/2,oy=(H-sy*(yr[1]-yr[0]))/2,X=v=>+(ox+(num(v)-xr[0])*sx).toFixed(1),Y=v=>+(H-oy-(num(v)-yr[0])*sy).toFixed(1);
+  let o='';const yz=(x,y,s,r,cl='',a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" fill="${r}" font-size="17" stroke="var(--paper)" stroke-width="4" paint-order="stroke" class="${cl}">${esc(s)}</text>`;
+  if(e){const ax=Y(Math.min(Math.max(0,yr[0]),yr[1])),ay=X(Math.min(Math.max(0,xr[0]),xr[1]));
+    o+=`<path d="M8 ${ax}H392M${ay} 274V6M386 ${ax-5}l7 5l-7 5M${ay-5} 12l5-7l5 7" fill="none" stroke="var(--mute)" stroke-width="1.5"/>`;
+    const adim=(r,n)=>{const h=(r[1]-r[0])/n,b=10**Math.floor(Math.log10(h));return[1,2,5,10].map(q=>q*b).find(q=>q>=h)};
+    const st=c.pi?Math.PI/2*Math.max(1,Math.ceil((xr[1]-xr[0])/Math.PI/4)):adim(xr,7),sy2=adim(yr,5);
+    for(let j=Math.ceil(xr[0]/st-1e-6);j*st<=xr[1]+1e-6;j++)if(j)o+=`<path d="M${X(j*st)} ${ax-4}v8" stroke="var(--mute)"/>`+yz(X(j*st),ax+19,c.pi?piAd(Math.round(j*st/(Math.PI/2))):+(j*st).toFixed(3),'var(--mute)');
+    for(let j=Math.ceil(yr[0]/sy2-1e-6);j*sy2<=yr[1]+1e-6;j++)if(j)o+=`<path d="M${ay-4} ${Y(j*sy2)}h8" stroke="var(--mute)"/>`+yz(ay-8,Y(j*sy2)+5,+(j*sy2).toFixed(3),'var(--mute)','','end')}
+  const sira=q=>q.tur==='bolge'?0:q.tur==='kutu'?2:1;
+  for(const q of [...c.ogeler].sort((a,b)=>sira(a)-sira(b))){const an=+q.an||0;if(an>k)continue;
+    try{const y=an===k,r=RENK[q.renk]||'var(--blue)',cl=y?'c':'',op=y?'o':'';
+    const yol=d=>q.kesik?`<path d="${d}" fill="none" stroke="${r}" stroke-width="2.200" stroke-dasharray="6 5" class="${op}"/>`:`<path d="${d}" fill="none" stroke="${r}" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="${cl}"/>`;
+    let g='';
+    if(q.tur==='egri'){const f=derle(q.f),a=num(q.a??xr[0]),b=num(q.b??xr[1]);let d='',up=1;for(let j=0;j<=240;j++){const x=a+(b-a)*j/240,v=f(x);if(!isFinite(v)||v>yr[1]+.02*(yr[1]-yr[0])||v<yr[0]-.02*(yr[1]-yr[0])){up=1;continue}d+=(up?'M':'L')+X(x)+' '+Y(v);up=0}g=yol(d)}
+    else if(q.tur==='bolge')g=`<rect x="${X(q.a)}" y="${Y(yr[1])}" width="${Math.max(0,X(q.b)-X(q.a))}" height="${Y(yr[0])-Y(yr[1])}" fill="${r}" opacity=".16" />`;
+    else if(q.tur==='dogru'||q.tur==='ok'){g=yol(`M${X(q.x1)} ${Y(q.y1)}L${X(q.x2)} ${Y(q.y2)}`);if(q.tur==='ok'){const t=Math.atan2(Y(q.y2)-Y(q.y1),X(q.x2)-X(q.x1)),u=z=>`${(X(q.x2)-11*Math.cos(t+z)).toFixed(1)} ${(Y(q.y2)-11*Math.sin(t+z)).toFixed(1)}`;g+=`<path d="M${u(.45)}L${X(q.x2)} ${Y(q.y2)}L${u(-.45)}" fill="none" stroke="${r}" stroke-width="2.800" class="${op}"/>`}if(q.ad)g+=yz((X(q.x1)+X(q.x2))/2,(Y(q.y1)+Y(q.y2))/2-8,q.ad,r,op)}
+    else if(q.tur==='cokgen')g=yol('M'+q.n.map(z=>X(z[0])+' '+Y(z[1])).join('L')+'Z');
+    else if(q.tur==='cember'||q.tur==='yay'){const a=num(q.a1??0)*Math.PI/180,b=num(q.a2??360)*Math.PI/180;let d='';for(let j=0;j<=80;j++){const t=a+(b-a)*j/80;d+=(j?'L':'M')+X(num(q.x)+num(q.r)*Math.cos(t))+' '+Y(num(q.y)+num(q.r)*Math.sin(t))}g=yol(d);if(q.ad){const t=(a+b)/2;g+=yz(X(num(q.x)+num(q.r)*1.5*Math.cos(t)),Y(num(q.y)+num(q.r)*1.5*Math.sin(t))+5,q.ad,r,op)}}
+    else if(q.tur==='nokta')g=`<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="5" fill="${r}" class="${op}"/>`+(q.ad?yz(X(q.x),Y(q.y)-11,q.ad,r,op):'');
+    else if(q.tur==='kutu'){const x=X(q.x),yy=Y(num(q.y)+num(q.h)),w=X(num(q.x)+num(q.w))-x,hh=Y(q.y)-yy,L=[''];for(const z of String(q.ad||'').split(/\s+/)){if(L.at(-1)&&(L.at(-1)+' '+z).length*7.6>w-8)L.push(z);else L[L.length-1]=(L.at(-1)+' '+z).trim()}
+      g=`<g class="${op}"><rect x="${x}" y="${yy}" width="${w}" height="${hh}" rx="8" fill="var(--paper)" stroke="${r}" stroke-width="2.500"/>${L.map((z,j)=>`<text x="${x+w/2}" y="${yy+hh/2+6+(j-(L.length-1)/2)*18}" text-anchor="middle" font-size="17" fill="${r}">${esc(z)}</text>`).join('')}</g>`}
+    else if(q.tur==='yazi')g=yz(X(q.x),Y(q.y),q.ad,r,op);
+    if(!g.includes('NaN'))o+=g}catch{}}
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Çözüm çizimi">${o}</svg>`}
+
+
+const MASKOT=`<svg viewBox="0 0 120 154"><path d="M26 92Q4 96 8 72M94 88q22-4 18-30" fill="none" stroke="#e0b400" stroke-width="9" stroke-linecap="round"/><path d="M26 50 60 6l34 44z" fill="#f3d3a5"/><path d="M60 6 48 22q12 6 24 0z" fill="#23252e"/><path d="M26 50q8.500 9 17 0 8.500 9 17 0 8.500 9 17 0 8.500 9 17 0v76H26z" fill="#ffd83d"/><path d="M77 50q8.500 9 17 0v76H77z" fill="#e9bb12"/><path d="M26 124h68v10H26z" fill="#b9bdc9"/><path d="M26 134h68v8q0 10-10 10H36q-10 0-10-10z" fill="#f08a8a"/><circle cx="47" cy="78" r="10" fill="#fff" stroke="#23252e" stroke-width="3"/><circle cx="73" cy="78" r="10" fill="#fff" stroke="#23252e" stroke-width="3"/><path d="M57 78h6" stroke="#23252e" stroke-width="3"/><circle cx="49" cy="79" r="4" fill="#23252e"/><circle cx="71" cy="79" r="4" fill="#23252e"/><ellipse class="agiz" cx="60" cy="103" rx="9" ry="6" fill="#8d1f1a"/></svg>`;
+$('mas').innerHTML=MASKOT;
+$('sahne').innerHTML=`<svg viewBox="0 0 420 340"><rect x="20" y="20" width="300" height="200" rx="10" fill="#fff"/><path d="M20 210h300v14q0 6-6 6H26q-6 0-6-6z" fill="#b9c4ee"/><g fill="none" stroke-linecap="round"><path d="M50 125h240M60 50v150" stroke="#8b90a0" stroke-width="2.500"/><path d="M60 125C85 40 115 40 145 125S205 210 232 125 262 60 285 70" stroke="#1f3fc4" stroke-width="5"/></g><circle cx="145" cy="125" r="7" fill="#d3261f"/><text x="160" y="50" font-family="Patrick Hand,cursive" font-size="26" fill="#d3261f">y = sin x</text><path d="M0 330h420" stroke="#ffffff55" stroke-width="3"/><path d="M70 230 50 330M270 230l20 100" stroke="#b9c4ee" stroke-width="8"/><g transform="translate(268 122) scale(1.350)">${MASKOT.replace(/<\/?svg[^>]*>/g,'')}</g></svg>`;
+const EG={x:[0,'2pi'],y:[-1.4,1.4],pi:true,eksen:true};
+const SIN={tur:'egri',f:'sin(x)',a:0,b:'2pi',an:0};
+const ORNEK={konu:'Sinüs fonksiyonunun özellikleri',soru:'$f:[0,2\\pi]\\to[-1,1]$, $f(x)=\\sin x$ fonksiyonunun nitel özellikleri ile ilgili hangisi doğrudur?',cevap:'B',adimlar:[
+{baslik:'Birebir mi?',cizim:{...EG,ogeler:[SIN,{tur:'nokta',x:0,y:0,renk:'kirmizi',an:1},{tur:'nokta',x:'pi',y:0,renk:'kirmizi',an:1}]},
+ parcalar:[{soz:'Önce sinüs grafiğini sıfırdan iki piye kadar çizelim.',tahta:'$f(x)=\\sin x,\\; x\\in[0,2\\pi]$'},{soz:'Bak, sinüs sıfır da sıfır, sinüs pi de sıfır. İki farklı sayı aynı sonucu verdi.',tahta:'$\\sin 0=\\sin\\pi=0$'},{soz:'Demek ki fonksiyon birebir değil. A, C ve D şıkları burada elenir.',tahta:'Birebir değil ✗  (A, C, D gider)'}],
+ yazili:'$\\sin 0=\\sin\\pi=0$ olduğundan farklı iki $x$ değeri aynı sonucu verir. Fonksiyon birebir değildir.'},
+{baslik:'Örten mi?',cizim:{...EG,ogeler:[SIN,{tur:'dogru',x1:0,y1:1,x2:'2pi',y2:1,kesik:true,renk:'kirmizi',an:0},{tur:'dogru',x1:0,y1:-1,x2:'2pi',y2:-1,kesik:true,renk:'kirmizi',an:0}]},
+ parcalar:[{soz:'Grafik en yukarıda bire, en aşağıda eksi bire ulaşıyor ve aradaki her değeri alıyor.',tahta:'Görüntü kümesi: $[-1,1]$'},{soz:'Değer kümesi de eksi bir ile bir arasıydı. İkisi eşit, yani fonksiyon örten.',tahta:'Örten ✓'}],
+ yazili:'Görüntü kümesi $[-1,1]$, değer kümesine eşittir. Fonksiyon örtendir.'},
+{baslik:'Nerede artıyor?',cizim:{...EG,ogeler:[SIN,{tur:'bolge',a:0,b:'pi/2',an:1},{tur:'bolge',a:'3pi/2',b:'2pi',an:1},{tur:'bolge',a:'pi/2',b:'pi',renk:'kirmizi',an:2}]},
+ parcalar:[{soz:'Geriye B ve E kaldı. Şimdi grafikte soldan sağa yürü ve nerede yukarı çıktığına bak.',tahta:'Kalan şıklar: B ve E'},{soz:'Sıfırdan pi bölü ikiye kadar çıkıyoruz. Üç pi bölü ikiden iki piye kadar da yine çıkıyoruz.',tahta:'Artan: $\\left[0,\\frac{\\pi}{2}\\right]$ ve $\\left[\\frac{3\\pi}{2},2\\pi\\right]$'},{soz:'E şıkkındaki pi bölü ikiden piye kadar olan aralıkta ise birden sıfıra iniyoruz. Orası azalan.',tahta:'$\\left[\\frac{\\pi}{2},\\pi\\right]$: azalan ✗'},{soz:'Dikkat et, sinüsün negatif olması azaldığı anlamına gelmez. Eksi birden sıfıra çıkmak da artmaktır. Cevap B.',tahta:'Cevap: B'}],
+ yazili:'Sinüs $[0,\\frac{\\pi}{2}]$ ve $[\\frac{3\\pi}{2},2\\pi]$ aralıklarında artar. B şıkkındaki $[\\frac{3\\pi}{2},2\\pi)$ bunlardan birinin içindedir. $[\\frac{\\pi}{2},\\pi]$ aralığında ise azalır.'}]};
+
+
+Object.assign(ORNEK,{ders:'Matematik',id:1,ornek:true,test:[
+{soru:'$[\\pi,\\frac{3\\pi}{2}]$ aralığında $\\cos x$ için hangisi doğrudur?',siklar:['Artandır','Azalandır','Sabittir','Önce artar sonra azalır'],dogru:0,aciklama:'$\\cos\\pi=-1$, $\\cos\\frac{3\\pi}{2}=0$. Değer $-1$ den $0$ a çıkar, yani artar.'},
+{soru:'$\\sin x$ fonksiyonu hangi aralıkta azalır?',siklar:['$[0,\\frac{\\pi}{2}]$','$[\\frac{\\pi}{2},\\frac{3\\pi}{2}]$','$[\\frac{3\\pi}{2},2\\pi]$','Hiçbirinde'],dogru:1,aciklama:'Sinüs $\\frac{\\pi}{2}$ de $1$ iken $\\frac{3\\pi}{2}$ de $-1$ olur.'}],
+kartlar:[{on:'Sinüsün artan olduğu aralıklar ($[0,2\\pi]$)',arka:'$[0,\\frac{\\pi}{2}]$ ve $[\\frac{3\\pi}{2},2\\pi]$',ipucu:'Birim çemberde nokta yukarı çıkıyorsa sinüs artar.'},{on:'Negatif olmak azalan olmak mıdır?',arka:'Hayır. $-1$ den $0$ a çıkmak artmaktır.',ipucu:'İşarete değil, yöne bak.'}]});
+
+const D={Matematik:['#1f3fc4','√x',['Fonksiyonlar','Polinomlar','İkinci dereceden denklemler','Trigonometri: birim çember','Trigonometrik fonksiyonların grafikleri','Üstel ve logaritmik fonksiyonlar','Diziler','Olasılık','Permütasyon ve kombinasyon','Limit ve süreklilik','Türev','İntegral']],
+Geometri:['#0d6e78','△',['Üçgende açılar','Üçgende benzerlik','Dik üçgen ve Pisagor','Çokgenler ve dörtgenler','Çemberde açılar','Çemberde uzunluk','Doğrunun analitik incelenmesi','Katı cisimler']],
+Fizik:['#c2281f','F=ma',['Vektörler','Newton’un hareket yasaları','Bir boyutta sabit ivmeli hareket','Atışlar','İş, güç ve enerji','İtme ve momentum','Tork ve denge','Elektriksel kuvvet ve alan','Manyetizma ve indüksiyon','Optik','Dalgalar','Modern fizik']],
+Kimya:['#7a2f8f','H₂O',['Atom modelleri','Periyodik sistem','Kimyasal bağlar','Mol kavramı','Gazlar','Çözeltiler ve çözünürlük','Kimyasal tepkimelerde enerji','Tepkime hızı','Kimyasal denge','Asitler ve bazlar','Elektrokimya','Organik kimyaya giriş']],
+Biyoloji:['#2d6b2f','DNA',['Hücre ve organeller','Hücre bölünmeleri','Kalıtım','Ekosistem ekolojisi','Sinir sistemi','Endokrin sistem','Dolaşım sistemi','Sindirim sistemi','Üreme sistemi ve embriyonik gelişim','Fotosentez','Hücresel solunum','Protein sentezi']],
+Tarih:['#8a4a12','1453',['İlk Türk devletleri','İslam medeniyetinin doğuşu','Osmanlı kuruluş dönemi','İstanbul’un fethi','Osmanlı duraklama ve gerileme','Fransız İhtilali ve etkileri','Tanzimat ve Islahat','Birinci Dünya Savaşı','Kurtuluş Savaşı','Atatürk ilke ve inkılapları','İkinci Dünya Savaşı','Soğuk Savaş']],
+Coğrafya:['#176287','41°K',['Dünya’nın şekli ve hareketleri','Harita bilgisi','İklim bilgisi','Basınç ve rüzgârlar','İç ve dış kuvvetler','Nüfus ve göç','Türkiye’nin yer şekilleri','Ekosistemler ve madde döngüleri']],
+Edebiyat:['#a02355','“ ”',['Söz sanatları','Nazım biçimleri','Divan edebiyatı','Halk edebiyatı','Tanzimat edebiyatı','Servetifünun','Millî Edebiyat','Cumhuriyet dönemi şiiri','Cümlenin ögeleri','Fiilimsiler','Paragraf çözme taktikleri']],
+Felsefe:['#4b4e5c','?',['Felsefeye giriş','Bilgi felsefesi','Varlık felsefesi','Ahlak felsefesi','Siyaset felsefesi','MÖ 6. yüzyıl - MS 2. yüzyıl felsefesi','Mantık: önermeler']],
+'SAT Math':['#22306b','SAT',['Linear equations and inequalities','Systems of equations','Quadratics and parabolas','Exponential functions','Ratios, rates and percentages','Statistics and data analysis','Probability','Area and volume','Right triangles and trigonometry','Circles','Desmos ile soru çözme']],
+'SAT Reading & Writing':['#6b1f45','Aa?',['Words in context','Central ideas and details','Command of evidence','Inferences','Text structure and purpose','Cross-text connections','Transitions','Rhetorical synthesis','Punctuation and boundaries','Subject-verb agreement','Verb tense and form']],
+İngilizce:['#9a3b00','Aa',['Tenses','Conditionals','Passive voice','Reported speech','Relative clauses','Modals','Gerunds and infinitives']]};
+const renk=d=>(D[d]||['#33415f','…'])[0],simge=d=>(D[d]||['','…'])[1];
+
+const yazL=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}},okuL=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const gunAd=(t=new Date())=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+let gec=[],kutu={},gunler=[],say={d:0,t:0};
+const kaydet=()=>{while(gec.length&&!yazL('sa-gecmis',gec))gec.pop()};
+const calistim=()=>{const g=gunAd();if(!gunler.includes(g)){gunler=[...gunler,g].slice(-400);yazL('sa-gun',gunler)}istat()};
+function istat(){let s=0;const t=new Date();if(!gunler.includes(gunAd(t)))t.setDate(t.getDate()-1);while(gunler.includes(gunAd(t))){s++;t.setDate(t.getDate()-1)}$('iSeri').textContent=s;$('iDers').textContent=gec.length;$('iTest').textContent=say.t?'%'+Math.round(say.d/say.t*100):'–'}
+
+// --- sayfalar ---
+const SAY=['ana','konular','dersler','tekrar','ders'];let sayfa='';
+function git_(s,yaz=true){if(!SAY.includes(s))s='ana';if(s!==sayfa&&sayfa==='ders'&&(mod==='cal'||mod==='ara'))durdur();sayfa=s;SAY.forEach(x=>$('s-'+x).hidden=x!==s);document.querySelectorAll('#nav button').forEach(b=>b.dataset.git===s?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(s==='tekrar')tekrarCiz();if(s==='ana'||s==='dersler'){listele();istat()}if(yaz&&location.hash!=='#'+s)try{location.hash=s}catch{}scrollTo(0,0)}
+addEventListener('hashchange',()=>{const s=location.hash.slice(1)||'ana';if(s!==sayfa&&SAY.includes(s))git_(s,false)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-git]');if(b)git_(b.dataset.git)});
+const dkart=d=>`<article class="dk"><button type="button" class="kap" style="background:${renk(d.ders)}" data-ac="${+d.id}"><span>${esc(d.konu||'Soru')}</span><span aria-hidden="true">${esc(simge(d.ders))}</span></button><div class="alt"><span class="s">${d.ornek?'Örnek ders':esc(d.ders||'Soru çözümü')+' · '+new Date(+d.id).toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}${d.skor?` · test ${+d.skor[0]}/${+d.skor[1]}`:''}</span>${d.ornek?'':`<button type="button" data-sil="${+d.id}" aria-label="${esc(d.konu)} dersini sil">Sil</button>`}</div></article>`;
+function listele(){const q=$('ara').value.toLocaleLowerCase('tr');$('sonlar').innerHTML=(gec.length?gec.slice(0,3):[ORNEK]).map(dkart).join('');const l=[...gec,ORNEK].filter(d=>((d.konu||'')+' '+(d.ders||'')).toLocaleLowerCase('tr').includes(q));$('gec').innerHTML=l.length?l.map(dkart).join(''):'<p>Bu aramaya uyan ders yok.</p>'}
+$('ara').oninput=listele;let silinen=null;
+document.addEventListener('click',e=>{const a=e.target.closest('[data-ac]'),s=e.target.closest('[data-sil]');if(a){const d=[...gec,ORNEK].find(d=>d.id==a.dataset.ac);if(d){ac(d);git_('ders')}}
+  if(s){const i=gec.findIndex(d=>d.id==s.dataset.sil);if(i>=0){silinen=[i,gec.splice(i,1)[0]];kaydet();listele();istat();$('geriAl').hidden=false}}});
+$('geriB').onclick=()=>{if(silinen)gec.splice(silinen[0],0,silinen[1]);silinen=null;kaydet();listele();istat();$('geriAl').hidden=true};
+$('karolar').innerHTML=Object.entries(D).map(([k,v])=>`<button type="button" class="karo" style="background:${v[0]}" data-d="${esc(k)}"><span aria-hidden="true">${v[1]}</span>${esc(k)}</button>`).join('');
+$('karolar').onclick=e=>{const b=e.target.closest('[data-d]');if(b){konuCiz(b.dataset.d);git_('konular')}};
+let secD='Matematik';function konuCiz(d){secD=d;$('kcip').innerHTML=Object.keys(D).map(k=>`<button type="button" aria-pressed="${k===d}" data-d="${esc(k)}">${esc(k)}</button>`).join('');$('klist').innerHTML=D[d][2].map(k=>`<button type="button" data-k="${esc(k)}">${esc(k)}<svg class="i" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button>`).join('')}
+$('kcip').onclick=e=>{const b=e.target.closest('[data-d]');if(b)konuCiz(b.dataset.d)};$('klist').onclick=e=>{const b=e.target.closest('[data-k]');if(b)uret({tip:'konu',metin:secD+': '+b.dataset.k,...(secD.startsWith('SAT')?{sinif:'SAT'}:{})})};
+
+let yol='',platform=false,sesAcik=true,cihaz=false;const SS=window.speechSynthesis;try{SS?.getVoices()}catch{}
+let ders=ORNEK,B=[],n=0,mod='dur',tts=null,ttsP=null,tok=0,zam=0,sessiz=false,resim=null,ctrl=null;
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const git=i=>{n=Math.max(0,Math.min(B.length-1,i));goster()};
+function goster(){
+  const b=B[n];if(!b)return;const A=ders.adimlar[b.a];
+  $('adim').textContent=A.baslik||'';const c=cizim(A.cizim,b.k);$('ciz').innerHTML=c;$('ciz').hidden=!c;
+  $('yaz').innerHTML=A.parcalar.slice(0,b.k+1).map((p,i)=>p.tahta?`<div class="${i===b.k?'yeni':''} ${['formul','tanim','madde','dikkat'].includes(p.stil)?p.stil:''}">${rich(p.tahta)}</div>`:'').join('');$('yaz').scrollTop=1e6;
+  $('alt').textContent=b.soz;
+  $('bar').querySelectorAll('b').forEach((e,a)=>{const L=ders.adimlar[a].parcalar.length;e.style.width=(a<b.a?100:a>b.a?0:(b.k+1)/L*100)+'%'})}
+function dugme(){$('oynat').textContent=mod==='cal'?'Duraklat':mod==='ara'?'Devam et':mod==='son'?'Baştan dinle':'Dinle'}
+const setMod=m=>{mod=m;dugme();$('player').classList.toggle('konus',m==='cal');$('son').hidden=m!=='son';if(m==='son'){$('sonT').hidden=!ders.test?.length;calistim()}};
+$('sonT').onclick=()=>{sekme('test');$('sag').scrollIntoView({behavior:reduce?'auto':'smooth'})};$('sonB').onclick=()=>cal(0);
+const sus=f=>{try{Promise.resolve(f()).catch(()=>{})}catch{}};
+function durdur(m='dur',kes=true){tok++;clearTimeout(zam);if(kes&&tts)sus(()=>tts.stop());if(SS&&(SS.speaking||SS.pending))SS.cancel();setMod(m)}
+function sesNot(s){$('sesnot').textContent=s;$('sesnot').hidden=!s}
+function sessizCal(){yol='alt';const t=tok;goster();zam=setTimeout(()=>{if(t!==tok)return;if(n>=B.length-1)return setMod('son');n++;sessizCal()},Math.max(2200,B[n].soz.length*68)/+$('hiz').value)}
+const CNOT='Doğal Claude sesi bu uygulamada açılmıyor. Doğal ses için sayfayı bilgisayarda Chrome ile aç.';
+function soyle(m,son,hata,en){const u=new SpeechSynthesisUtterance(m);u.lang=en?'en-US':'tr-TR';u.rate=+$('hiz').value;
+  const v=SS.getVoices().filter(v=>(en?/^en/i:/^tr/i).test(v.lang)),iyi=v.find(x=>/premium|enhanced|natural|neural|geliştirilmiş/i.test(x.name+x.voiceURI))||v[0];if(iyi)u.voice=iyi;
+  u.onend=son;u.onerror=hata;soyle.u=u;SS.speak(u)}
+function cihazCal(){const t=tok;yol='cihaz';goster();let basladi=false;
+  const bitir=()=>{if(t!==tok)return;clearTimeout(zam);if(n>=B.length-1)return setMod('son');n++;cihazCal()},
+  hata=()=>{if(t!==tok)return;clearTimeout(zam);cihaz=false;sesNot('Telefonun sesi de başlatılamadı. Anlatım altyazıyla devam ediyor.');sessizCal()};
+  soyle(B[n].soz,bitir,hata,B[n].en);soyle.u.onstart=()=>basladi=true;zam=setTimeout(()=>{if(!basladi&&t===tok){tok++;SS.cancel();tok=t;hata()}},5000)}
+async function cal(i=n){
+  durdur('cal',false);const t=tok;git(i);
+  if(cihaz&&!tts)return cihazCal();
+  if(!tts&&ttsP){await Promise.race([ttsP,new Promise(r=>setTimeout(r,4000))]);if(t!==tok)return}
+  if(!tts||sessiz){if(!sessiz){sesNot(CNOT);$('cihazk').hidden=!SS}else sesNot('Sesli okuma bu sayfa için kapalı. Sayfanın izinler menüsünden açabilirsin.');yol='alt';return sessizCal()}
+  if(platform&&!sesAcik){sesNot('Sesi duymak için sayfanın üstündeki ses düğmesine bas.');return sessizCal()}
+  const v=$('ses').value;yol='tts';sesNot('');
+  try{await tts.speak(B.slice(n).map((b,j)=>({text:b.soz,voice:v,...(b.en?{language:'en'}:{}),id:'b'+(n+j)})),{rate:+$('hiz').value});if(t===tok)setMod('son')}
+  catch(e){if(t!==tok)return;const k=e?.code;
+    if(k==='stopped'&&!(platform&&!sesAcik))return setMod('dur');
+    if(k==='no_gesture'){sesNot('Sesi başlatmak için Dinle düğmesine bas.');return setMod('dur')}
+    if(k==='not_granted')sessiz=true;
+    sesNot(k==='stopped'?'Sesi duymak için sayfanın üstündeki ses düğmesine bas.':k==='rate_limited'?'Ses sınırına ulaşıldı. Biraz sonra yeniden dene; şimdilik altyazıyla devam ediyor.':k==='busy'?'Mikrofon açıkken ses çalınamıyor.':k==='not_granted'?'Sesli okuma bu sayfa için kapalı. Sayfanın izinler menüsünden açabilirsin.':'Ses başlatılamadı ('+(k||'bilinmeyen hata')+'). Anlatım altyazıyla devam ediyor.');sessizCal()}}
+$('cihaz').onclick=()=>{cihaz=true;$('cihazk').hidden=true;cal(mod==='son'?0:n)};
+ttsP=(async()=>{try{tts=await window.claude?.use('tts')}catch{}if(!tts)return;
+  $('cihazk').hidden=true;
+  tts.onLine(({id})=>{if(mod==='cal'&&yol==='tts'&&/^b\d+$/.test(id||''))git(+id.slice(1))});
+  tts.onState(({state,reason})=>{if(state==='idle'&&mod==='ara'&&yol==='tts'&&reason!=='replaced'){tok++;setMod('dur')}});
+  if(tts.soundButton){$('sesac').hidden=false;$('sesac').style.visibility='hidden';
+    tts.onSound?.(({drawn,on})=>{if(!drawn)return;const once=sesAcik;sesAcik=on;$('sesyaz').textContent=on?'Ses açık':'Sesi aç';if(on&&!once&&mod==='cal'&&yol!=='tts')cal()});
+    try{platform=await Promise.race([tts.soundButton($('yuva')),new Promise(r=>setTimeout(()=>r(false),3000))])}catch{}
+    if(platform){if($('sesyaz').textContent!=='Ses açık')sesAcik=false;$('sesac').style.visibility=''}else $('sesac').hidden=true}
+})();
+$('oynat').onclick=()=>{if(mod==='cal'){if(yol==='tts'){sus(()=>tts.pause());setMod('ara')}else durdur()}
+  else if(mod==='ara'){sus(()=>tts.resume());setMod('cal')}else cal(mod==='son'?0:n)};
+const atla=i=>{if(mod==='cal')cal(i);else{durdur();git(i)}};
+$('yazili').onclick=e=>{const b=e.target.closest('[data-a]');if(b)cal(bas(+b.dataset.a))};
+const bas=a=>B.findIndex(b=>b.a===a);
+$('ileri').onclick=()=>{const i=bas(B[n].a+1);if(i>=0)atla(i)};$('geri').onclick=()=>atla(B[n].k?bas(B[n].a):Math.max(0,bas(B[n].a-1)));
+$('bar').onclick=e=>{const b=e.target.closest('button');if(b)atla(bas(+b.dataset.a))};
+$('hiz').onchange=()=>{if(tts?.setRate)sus(()=>tts.setRate(+$('hiz').value));kaydetAyar()};$('ses').onchange=()=>{kaydetAyar();if(mod==='cal')cal();else if(mod==='ara')durdur()};
+if(document.fullscreenEnabled){$('tam').hidden=false;$('tam').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('player').requestFullscreen().catch(()=>{$('tam').hidden=true})}
+
+function ac(d){durdur();ders=d;n=0;cev={};ki=0;ka=false;$('dad').textContent=d.konu||'Soru çözümü';const u=d.ust&&gec.concat(ORNEK).find(x=>x.id===d.ust);$('ustd').hidden=!u;$('ustd').onclick=()=>ac(u);B=d.adimlar.flatMap((A,a)=>A.parcalar.map((p,k)=>({a,k,soz:String(p.soz||''),en:p.dil==='en'})));
+  $('bar').innerHTML=d.adimlar.map((A,a)=>`<button type="button" data-a="${a}" aria-label="${a+1}. adım: ${esc(A.baslik)}"><i><b></b></i></button>`).join('');
+  $('ornek').hidden=d!==ORNEK;$('cvp').textContent='';
+  $('yazili').innerHTML=`<p>${rich(d.soru)}</p>`+d.adimlar.map((A,a)=>`<h3><button type="button" data-a="${a}" title="Bu bölümü izle">${esc(A.baslik)}</button></h3><p>${rich(A.yazili)}</p>`).join('')+(d.uyari?`<h3>Dikkat</h3><p>${rich(d.uyari)}</p>`:'');
+  $('cevap').innerHTML=(d.tip==='konu'||d.tip==='ek'?'Aklında kalsın: ':'Cevap: ')+rich(d.cevap);testCiz();kartCiz();sekme('yazi');goster()}
+
+
+
+// --- test ve kartlar ---
+function sekme(t){document.querySelectorAll('#tabs button').forEach(b=>{const s=b.dataset.t===t;b.setAttribute('aria-selected',s);b.tabIndex=s?0:-1;$('p-'+b.dataset.t).hidden=!s})}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)sekme(b.dataset.t)};
+$('tabs').onkeydown=e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;const l=[...$('tabs').children],n=l[(l.indexOf(document.activeElement)+k+l.length)%l.length];sekme(n.dataset.t);n.focus()};
+let cev={};
+function testCiz(){const T=ders.test||[];if(!T.length){$('p-test').innerHTML='<p>Bu derste test yok. “Sor” bölümünden benzer soru isteyebilirsin.</p>';return}
+  const n=Object.keys(cev).length,d=T.filter((q,i)=>cev[i]===q.dogru).length;
+  $('p-test').innerHTML=T.map((q,i)=>{const c=cev[i];return`<div class="soru"><p>${i+1}. ${rich(q.soru)}</p>${q.siklar.map((s,j)=>`<button type="button" class="sik ${c!==undefined?(j===q.dogru?'d':j===c?'y':''):''}" data-q="${i}" data-j="${j}" ${c!==undefined?'disabled':''}><b>${'ABCDE'[j]})</b><span>${rich(s)}</span></button>`).join('')}${c!==undefined?`<p style="margin-top:12px"><b>${c===q.dogru?'Doğru.':'Yanlış, doğru cevap '+'ABCDE'[q.dogru]+'.'}</b> ${rich(q.aciklama)}</p><button type="button" data-v="${i}">Bu soruyu videolu anlat</button>`:''}</div>`}).join('')+(n===T.length?`<p><b>Sonuç: ${d}/${T.length}</b></p><button type="button" data-bas="1">Testi yeniden çöz</button>`:'')}
+$('p-test').onclick=e=>{const b=e.target.closest('button');if(!b)return;const T=ders.test;if(b.dataset.bas){cev={};return testCiz()}
+  if(b.dataset.v){const q=T[+b.dataset.v];return uret({tip:'soru',metin:q.soru+'\n'+q.siklar.map((s,j)=>'ABCDE'[j]+') '+s).join('\n'),ust:ders.id})}
+  if(b.dataset.q){const i=+b.dataset.q;cev[i]=+b.dataset.j;say.t++;if(cev[i]===T[i].dogru)say.d++;yazL('sa-test',say);calistim();if(Object.keys(cev).length===T.length&&!ders.ornek){ders.skor=[T.filter((q,i)=>cev[i]===q.dogru).length,T.length];kaydet()}testCiz()}};
+const kartH=(k,a)=>`<button type="button" class="kart ${a?'arka':''}" data-cevir="1"><span>${rich(a?k.arka:k.on)}</span><small>${a?(k.ipucu?'İpucu: '+rich(k.ipucu):''):'Cevabı görmek için dokun'}</small></button>`;
+let ki=0,ka=false;
+function kartCiz(){const K=ders.kartlar||[];$('p-kart').innerHTML=K.length?kartH(K[ki],ka)+`<div class="kb"><button type="button" data-y="-1">Önceki</button><button type="button" data-y="1">Sonraki</button></div><p id="kn" class="s">${ki+1} / ${K.length}</p>`:'<p>Bu derste hafıza kartı yok.</p>'}
+$('p-kart').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cevir)ka=!ka;else{const n=ders.kartlar.length;ki=(ki+ +b.dataset.y+n)%n;ka=false}kartCiz()};
+const ARA=[0,1,3,7,16,35];let ta=false;
+const bekleyen=()=>(gec.length?gec:[ORNEK]).flatMap(d=>(d.kartlar||[]).map((k,i)=>({k,d,id:d.id+':'+i}))).filter(x=>!kutu[x.id]||kutu[x.id].t<=gunAd());
+function tekrarCiz(){const l=bekleyen();$('tsay').textContent=l.length?`${l.length} kart bekliyor. Bildiğin kart giderek daha seyrek gelir.`:'';
+  $('tkart').innerHTML=l.length?kartH(l[0].k,ta)+`<p class="s" style="text-align:center;margin-top:8px">${esc(l[0].d.konu)}</p>`+(ta?'<div class="kb"><button type="button" data-b="0">Bilemedim</button><button type="button" class="main" data-b="1">Bildim</button></div>':''):'<p style="font-size:20px;font-weight:600">Bugünlük tekrar bitti. Yeni kartlar için bir ders aç.</p><button type="button" class="main" data-git="ana">Yeni ders hazırla</button>'}
+$('tkart').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.git)return;if(b.dataset.cevir)ta=!ta;else{const x=bekleyen()[0],o=kutu[x.id]?.k||0,k=+b.dataset.b?Math.min(5,o+1):0,t=new Date();
+    if(k){t.setDate(t.getDate()+ARA[k]);kutu[x.id]={k,t:gunAd(t)}}else{t.setDate(t.getDate()+1);kutu[x.id]={k:0,t:gunAd(t)}}yazL('sa-kart',kutu);calistim();ta=false}tekrarCiz()};
+
+// --- yapay zekâ ---
+const ORTAK=`Sen Türkçe ders anlatan, sıcak, enerjik ve çok iyi bir özel öğretmensin. Tahtada sesli anlatılacak bir video ders hazırla.
+Öğrencinin istediği konuya, üsluba ve uzunluğa doğrudan uy. Konuya doğrudan gir. Emin olmadığın tarih, sayı ya da alıntıyı uydurma.
+
+Biçim: her satırda tek bir JSON nesnesi (NDJSON). Başka metin ya da kod bloğu ekleme.
+Satır sırası: bir bilgi; sonra her adım için bir adim ve hemen ardından o adımın soz satırları; en sonda test ve kart satırları.
+{"t":"bilgi","ders":"${Object.keys(D).join('|')}|Diğer","konu":"2-5 kelime","soru":"soru metni ya da dersin tek cümlelik amacı, matematik $...$ içinde","cevap":"soru çözümünde şık harfi ve değeri; konu anlatımında akılda kalması gereken tek cümle","uyari":"sık yapılan hata; öğrencinin işaretlediği şık yanlışsa nedeni; yoksa boş"}
+{"t":"adim","baslik":"kısa başlık","yazili":"bu adımın yazılı anlatımı, 2-4 dolu cümle","cizim":null ya da ÇİZİM}
+{"t":"soz","soz":"hoca bunu söyler","tahta":"tahtaya yazılan kısa satır","stil":"normal|formul|tanim|madde|dikkat"}
+{"t":"test","soru":"...","siklar":["...","...","...","..."],"dogru":0,"aciklama":"neden, 1-2 cümle"}
+{"t":"kart","on":"kısa soru","arka":"kısa cevap","ipucu":"akılda tutmak için kodlama, benzetme ya da kısaltma"}
+
+Kurallar:
+- Neden öyle olduğunu anlat, günlük hayattan örnek ver. Metin içinde çift tırnak kullanma.
+- soz sesli okunur: doğal konuşma dili, 1-2 kısa cümle. ASLA sembol, LaTeX, $ ya da kısaltma yok; her şeyi okunduğu gibi yaz ("x kare artı üç", "pi bölü iki", "eksi bir").
+- tahta en çok 45 karakterlik satır, matematik $...$ içinde LaTeX. JSON içinde LaTeX ters bölüsünü çift yaz: "$\\\\frac{1}{2}$".
+- dogru, doğru şıkkın sıfırdan başlayan sırasıdır. Her test sorusunu çözüp tek doğru şık olduğunu kontrol et.
+- Adımların çoğunda çizim olsun: grafik, şekil, akış şeması, zaman çizelgesi ya da döngü. Uymuyorsa null.
+ÇİZİM: {"eksen":true|false,"pi":true|false,"esit":true|false,"x":[min,max],"y":[min,max],"ogeler":[...]}. eksen true ise koordinat düzlemi (pi true: yatay eksen π/2 bölmeli); false ise x 0-100, y 0-70 boş alan, y yukarı doğru artar. esit true: iki eksende aynı ölçek.
+Öğeler (her birinde "an": adımın kaçıncı soz satırında çizileceği, 0'dan başlar; "renk": "mavi"|"kirmizi"|"siyah"|"gri"; sayılar "3pi/2" gibi yazılabilir):
+{"tur":"egri","f":"sin(x)+1","a":0,"b":"2pi"} (sin cos tan cot sqrt abs ln log exp ^), {"tur":"bolge","a":0,"b":"pi/2"}, {"tur":"dogru","x1":0,"y1":0,"x2":5,"y2":5,"kesik":true,"ad":"5 cm"}, {"tur":"ok",aynı alanlar}, {"tur":"kutu","x":sol,"y":alt,"w":28,"h":14,"ad":"en çok 3 kelime"} (akış şeması için, yalnız eksen false), {"tur":"cokgen","n":[[0,0],[40,0],[20,30]]}, {"tur":"cember","x":50,"y":35,"r":20}, {"tur":"yay","x":0,"y":0,"r":8,"a1":0,"a2":60,"ad":"60°"}, {"tur":"nokta","x":1,"y":2,"ad":"A"}, {"tur":"yazi","x":50,"y":60,"ad":"kısa düz yazı"}
+Çizim içindeki yazılarda LaTeX yok. Ölçülerle tutarlı olsun, yazılar ve kutular üst üste binmesin.`;
+const SADE=ORTAK.slice(0,ORTAK.indexOf('- Adımların çoğunda çizim olsun'))+'- cizim alanını her zaman null yap.';
+const INGNOT=`
+Soru, metin ya da konu İngilizceyse (SAT ve İngilizce dersi dahil) ek kurallar:
+- Metni ve soru kökünü atlamadan CÜMLE CÜMLE işle. Her cümle için sırayla: (1) yalnız İngilizce cümlenin okunduğu bir soz satırı, bu satıra "dil":"en" alanını ekle, tahtaya cümlenin İngilizcesini yaz; (2) doğal Türkçe çevirisini söyleyen bir soz satırı, tahtaya çeviriyi yaz, stil tanim; (3) gerekiyorsa zor kelimeleri, kalıbı ya da dil bilgisi yapısını açıklayan bir soz satırı, stil madde.
+- Sonra şıkları tek tek çevir; her biri için neden doğru ya da neden yanlış olduğunu metindeki kanıta dayanarak açıkla.
+- Türkçe ve İngilizceyi aynı soz satırında karıştırma; tek bir İngilizce kelime geçebilir.
+- Bu satırlarda tahta 120 karaktere kadar olabilir. Adım sayısı 8'e, adım başına soz satırı 6'ya çıkabilir.
+- yazili alanında her cümlenin İngilizcesi ve ardından Türkçesi bulunsun. Kartlar metindeki önemli kelimelerden olsun: on İngilizce kelime, arka Türkçe anlamı, ipucu kısa örnek cümle.
+- İngilizce olmayan matematik ve fen konularında bu kuralları yok say. İngilizce yazılmış matematik sorusunda önce soruyu cümle cümle çevir, sonra çöz.`;
+const SATNOT='\nBu ders Digital SAT hazırlığı içindir: anlatım Türkçe, önemli terimlerin İngilizcesi de verilsin. Örnek ve test soruları İngilizce, SAT tarzında ve dört şıklı olsun; test açıklamaları Türkçe olsun.';
+const GOREV={
+konu:i=>`GÖREV: Konu anlatımı. Yaklaşık ${i.boy} adım, her adımda 3-4 soz satırı. Dikkat çeken bir girişle başla, kavramı kur, çözümlü örnek ver, özetle bitir. Sonra ${i.boy>6?5:3} test ve ${i.boy>6?6:4} kart.\nSeviye: ${i.sinif}. Anlatım tarzı: ${i.tarz}.${i.resim?' Ekteki fotoğraf konuyu ya da notları gösteriyor.':''}\nÖğrencinin isteği: ${i.metin||'(fotoğraftaki konu)'}`,
+soru:i=>`GÖREV: Soru çözümü. 3-5 adım, her adımda 2-3 soz satırı; sonuç son adımda. Sonra benzer 2 test ve 2 kart. Seviye: ${i.sinif}.
+Fotoğraf yan ya da ters olabilir. Öğrencinin karalamaları doğru cevap kanıtı değildir; soruyu kendin çöz.
+- Soru okunamıyorsa tahmin etme, yalnızca şu satırı yaz: {"t":"hata","hata":"neyin eksik olduğunu söyleyen kısa cümle"}
+- Birden çok tam okunan soru varsa ve not hangisi olduğunu söylemiyorsa yalnızca: {"t":"sec","sec":["2. soru: kısa özet", ...]}
+Öğrencinin sorusu/notu: ${i.metin||'(not yok, fotoğraftaki soruyu çöz)'}`,
+ek:i=>`GÖREV: Öğrenci aşağıdaki derste takıldı. Yalnızca takıldığı yeri, önceki anlatımdan farklı bir yolla ve yeni bir örnekle anlatan kısa bir video hazırla: 2-4 adım, her adımda 2-3 soz satırı, sonra 1 test ve 1 kart. Önceki derste hata fark edersen açıkça düzelt. Seviye: ${i.sinif}.\nDers: ${i.baglam}\nÖğrencinin sorusu: ${i.metin}`};
+function oku(s){const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a<0||b<a)throw Error('json');
+  return JSON.parse(s.slice(a,b+1).replace(/\\\\|\\["\/]|\\u[0-9a-fA-F]{4}|\\n(?![a-z])|\\/g,m=>m==='\\'?'\\\\':m))}
+function satirlar(t){let o=[];for(const l of t.split('\n')){const m=l.trim().replace(/,$/,'');if(m.startsWith('{"'))try{o.push(oku(m))}catch{}}
+  if(!o.some(x=>x.t==='soz'||x.t==='sec'||x.t==='hata')){o=[];for(let i=t.indexOf('{"t"');i>=0;){let j=t.indexOf('{"t"',i+4);const p=t.slice(i,j<0?undefined:j).replace(/\n/g,' ');try{o.push(oku(p))}catch{}i=j}}
+  return o}
+function dersYap(t){const d={adimlar:[],test:[],kartlar:[]};for(const x of satirlar(String(t||''))){
+  if(x.t==='hata')return{hata:x.hata};if(x.t==='sec')return{sec:x.sec};
+  if(x.t==='bilgi')for(const k of['ders','konu','soru','cevap','uyari'])d[k]=String(x[k]??'');
+  else if(x.t==='adim')d.adimlar.push({baslik:String(x.baslik||''),yazili:String(x.yazili||''),cizim:x.cizim&&typeof x.cizim==='object'?x.cizim:null,parcalar:[]});
+  else if(x.t==='soz'&&x.soz){if(!d.adimlar.length)d.adimlar.push({baslik:'Çözüm',yazili:'',cizim:null,parcalar:[]});d.adimlar.at(-1).parcalar.push({soz:String(x.soz),tahta:String(x.tahta||''),stil:x.stil,...(x.dil==='en'?{dil:'en'}:{})})}
+  else if(x.t==='test'&&x.soru&&Array.isArray(x.siklar)&&x.siklar.length>1&&x.siklar.length<6&&x.siklar[+x.dogru]!==undefined)d.test.push({soru:String(x.soru),siklar:x.siklar.map(String),dogru:+x.dogru,aciklama:String(x.aciklama||'')});
+  else if(x.t==='kart'&&x.on&&x.arka)d.kartlar.push({on:String(x.on),arka:String(x.arka),ipucu:String(x.ipucu||'')})}
+  d.adimlar=d.adimlar.filter(a=>a.parcalar.length);return d}
+const HATA={not_granted:'Çözebilmem için Claude kullanımına izin vermen gerekiyor.',rate_limited:'Kullanım sınırına ulaşıldı. Biraz sonra yeniden dene.',session_expired:'Oturumun kapanmış. Claude hesabına yeniden giriş yapıp sayfayı aç.',sampling_disabled:'Claude bu hesapta kullanılamıyor.',image_rejected:'Fotoğraf kabul edilmedi. Daha net ya da daha küçük bir fotoğraf dene.',refused:'Claude bu isteği geri çevirdi. Konun normalse sorun senden kaynaklanmıyor. Yeniden dene; bu kez çizimsiz ve daha sade bir istek gönderilecek.',upstream_error:'Bağlantı yarıda koptu. Ekranı açık tutup yeniden dene.',empty_completion:'Claude boş cevap verdi. Yeniden dene; bu kez daha kısa hazırlanacak.',capability_disabled:'Yapay zekâ bu görünümde çalışmıyor. Sayfayı tarayıcıda aç.',capability_removed:'Yapay zekâ bu görünümde çalışmıyor. Sayfayı tarayıcıda aç.',images_unavailable:'Bu görünümde fotoğraf gönderilemiyor. Soruyu yaz ya da sayfayı tarayıcıda aç.'};let deneme=0;
+const msg=s=>{$('msg').textContent=s;0};
+
+let sampP=null;const samp=()=>sampP??=(async()=>{try{return await window.claude?.use('sample')}catch{return null}})();samp();
+let sonIs=null,red=false;const isBit=()=>{$('yol').hidden=true;$('iptal').textContent='Kapat'};
+async function uret(i){
+  if(ctrl){$('is').scrollIntoView({block:'center'});return}
+  i={sinif:$('sinif').value,boy:+$('boy').value,tarz:$('tarz').value,...i};sonIs=i;kaydetAyar();
+  const c=ctrl=new AbortController();if(mod==='cal'||mod==='ara')durdur();$('is').hidden=false;$('yol').hidden=false;$('iptal').textContent='Vazgeç';$('yeniden').hidden=true;$('sec').hidden=true;$('plist').innerHTML='';$('coz').disabled=true;msg('Hazırlanıyor… Bir iki dakika sürebilir, ekranı açık tut.');scrollTo(0,0);
+  const bas0=Date.now(),say0=setInterval(()=>{const t=Math.round((Date.now()-bas0)/1000);$('sure').textContent=ctrl===c?`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')} geçti`+(t>150?'. Uzun sürüyor, beklemek istemezsen vazgeçip daha kısa bir ders seçebilirsin.':''):''},1000);$('sure').textContent='';
+  try{const s=await samp();if(c.signal.aborted)return;if(!s)throw{code:'yok'};
+    const o={signal:c.signal,modelTier:i.tip==='soru'&&!deneme?'complex':'default',effort:deneme?'low':'medium',cache:false,onText:({text})=>{const A=dersYap(text).adimlar;if($('plist').children.length!==A.length)$('plist').innerHTML=A.map(a=>`<li>${esc(a.baslik)}</li>`).join('');msg(/"t":\s*"(test|kart)"/.test(text)?'Test ve hafıza kartları yazılıyor…':A.length?'Bölümler tahtaya hazırlanıyor…':i.tip==='soru'?'Soruyu çözüyorum…':'Dersi planlıyorum…')}};
+    if(i.resim){if(!(await s.limits()).images)throw{code:'images_unavailable'};o.images=[i.resim]}
+    let r,kesik=false;try{r=await s((red?SADE:ORTAK)+'\n\n'+GOREV[i.tip](i)+INGNOT+(i.sinif==='SAT'?SATNOT:''),o);kesik=r.truncated}catch(e){const p=dersYap(e?.text);if(c.signal.aborted||!p.cevap||p.adimlar.length<2)throw e;r=e;kesik=true}
+    if(c.signal.aborted)return;const d=dersYap(r.text);
+    if(d.hata){isBit();return msg(String(d.hata))}
+    if(Array.isArray(d.sec)&&d.sec.length){isBit();msg('Fotoğrafta birden çok soru var. Hangisini anlatayım?');$('sec').replaceChildren(...d.sec.slice(0,8).map(x=>{const b=document.createElement('button');b.type='button';b.textContent=x;b.onclick=()=>uret({...i,metin:[i.metin,'Şu soruyu çöz: '+x].filter(Boolean).join(' — ')});return b}));$('sec').hidden=false;return}
+    if(!d.adimlar.length||!d.cevap)throw{code:'bicim'};
+    deneme=0;red=false;d.id=Date.now();d.tip=i.tip;if(i.ust)d.ust=i.ust;gec=[d,...gec].slice(0,60);kaydet();calistim();ac(d);git_('ders');
+    if(kesik){isBit();msg('Cevap yarıda kesildi, gelen kısmı gösteriyorum.')}else $('is').hidden=true;cal(0)
+  }catch(e){if(!c.signal.aborted){deneme++;red=e?.code==='refused';isBit();$('yeniden').hidden=false;msg((HATA[e?.code]||(e?.code==='yok'?'Yapay zekâ burada açılamadı. Sayfayı tarayıcıda, Claude hesabınla giriş yapmış olarak aç.':'Ders tamamlanamadı. Yeniden dene.'))+' (kod: '+(e?.code||e?.name||'?')+')')}}
+  finally{clearInterval(say0);if(ctrl===c||!ctrl)$('sure').textContent='';if(ctrl===c){ctrl=null;$('coz').disabled=false}}}
+$('iptal').onclick=()=>{ctrl?.abort();ctrl=null;$('coz').disabled=false;$('is').hidden=true};$('yeniden').onclick=()=>sonIs&&uret({...sonIs,boy:Math.min(sonIs.boy,4)});
+let kip='konu';function kipSec(k){kip=k;$('mKonu').setAttribute('aria-pressed',k==='konu');$('mSoru').setAttribute('aria-pressed',k==='soru');$('not').placeholder=k==='konu'?'Hangi konuyu, nasıl anlatayım? Ör. Türev, futbol örnekleriyle':'Soruyu yaz ya da fotoğrafa not ekle (ör. 2. soru)';$('boy').parentElement.hidden=$('tarz').parentElement.hidden=k!=='konu'}
+$('mKonu').onclick=()=>kipSec('konu');$('mSoru').onclick=()=>kipSec('soru');
+$('form').onsubmit=e=>{e.preventDefault();const m=$('not').value.trim();if(!m&&!resim){$('is').hidden=false;isBit();$('sec').hidden=$('yeniden').hidden=true;$('plist').innerHTML='';msg(kip==='konu'?'Önce bir konu yaz.':'Önce bir fotoğraf ekle ya da soruyu yaz.');$('not').focus();return}uret({tip:kip,metin:m,resim})};
+const baglam=d=>JSON.stringify({konu:d.konu,soru:d.soru,cevap:d.cevap,adimlar:d.adimlar.map(a=>[a.baslik,a.yazili]),acikAdim:d.adimlar[B[n].a].baslik});
+$('p-sor').onsubmit=e=>{e.preventDefault();const q=$('soru2').value.trim();if(!q)return $('soru2').focus();uret({tip:'ek',metin:q,baglam:baglam(ders),ust:ders.id})};
+$('sorb').onclick=async()=>{const q=$('soru2').value.trim();if(!q)return $('soru2').focus();$('sorb').disabled=true;if(mod==='cal'||mod==='ara')durdur();$('cvp').textContent='Düşünüyorum…';const d=ders;
+  try{const s=await samp();if(!s)throw{code:'yok'};
+    const r=await s('Türkçe ders anlatan sabırlı bir öğretmensin. Aşağıdaki dersi alan öğrencinin takip sorusunu kısa ve net cevapla. Derste hata fark edersen açıkça söyle. YALNIZCA tek satırlık JSON döndür, metinde çift tırnak kullanma: {"yazi":"cevap, matematik $...$ içinde LaTeX, ters bölü çift","soz":"aynı cevabın sesli okunacak hâli, en çok 4 cümle, sembol ve LaTeX yok"}\n\nDers: '+baglam(d)+'\nÖğrencinin sorusu: '+q,{modelTier:'default',cache:false});
+    let a;try{a=oku(r.text.replace(/\n/g,' '))}catch{a={yazi:r.text}}if(d!==ders)return;$('cvp').innerHTML=rich(a.yazi);
+    if(a.soz&&mod!=='cal'){if(tts&&!sessiz)tts.speak(String(a.soz).slice(0,1900),{voice:$('ses').value,rate:+$('hiz').value}).catch(()=>{});else if(cihaz&&!tts)soyle(String(a.soz),null,null)}
+  }catch(e){$('cvp').textContent=(HATA[e?.code]||'Cevap alınamadı. Yeniden dene.')+' (kod: '+(e?.code||e?.name||'?')+')'}finally{$('sorb').disabled=false}};
+
+// --- fotoğraf ---
+async function al(f,don=0){try{const b=await createImageBitmap(f),k=Math.min(1,1568/Math.max(b.width,b.height)),w=Math.round(b.width*k),h=Math.round(b.height*k),c=document.createElement('canvas');c.width=don?h:w;c.height=don?w:h;const g=c.getContext('2d');if(don){g.translate(h,0);g.rotate(Math.PI/2)}g.drawImage(b,0,0,w,h);
+  resim=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));URL.revokeObjectURL($('pimg').src);$('pimg').src=URL.createObjectURL(resim);$('prev').hidden=false;kipSec(kip==='konu'&&$('not').value.trim()?'konu':'soru')}catch{$('is').hidden=false;isBit();msg('Bu dosya açılamadı. JPEG ya da PNG bir fotoğraf dene.')}}
+$('foto').onchange=e=>{const f=e.target.files[0];if(f)al(f);e.target.value=''};$('don').onclick=()=>resim&&al(resim,1);$('sil').onclick=()=>{resim=null;$('prev').hidden=true};
+addEventListener('paste',e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f)al(f)});
+addEventListener('dragover',e=>{e.preventDefault();$('form').classList.add('drop')});addEventListener('dragleave',()=>$('form').classList.remove('drop'));addEventListener('drop',e=>{e.preventDefault();$('form').classList.remove('drop');git_('ana');const f=e.dataTransfer.files[0];if(f)al(f)});
+
+
+function kaydetAyar(){yazL('sa-ayar',{hiz:$('hiz').value,ses:$('ses').value,sinif:$('sinif').value,boy:$('boy').value,tarz:$('tarz').value})}
+const h=window.claude?.hot;h?.snapshot?.(()=>({not:$('not').value,q:$('soru2').value,ders:ders===ORNEK?null:ders,n,sayfa,kip}));
+const start=d=>{d=d||{};const a=okuL('sa-ayar')||{};for(const k of['hiz','ses','sinif','boy','tarz'])if(a[k]&&[...$(k).options].some(o=>o.value===a[k]))$(k).value=a[k];
+  gec=okuL('sa-gecmis')||[];kutu=okuL('sa-kart')||{};gunler=okuL('sa-gun')||[];say=okuL('sa-test')||say;if(d.not)$('not').value=d.not;if(d.q)$('soru2').value=d.q;kipSec(d.kip||'konu');konuCiz(secD);ac(d.ders||gec[0]||ORNEK);git(d.n|0);git_(d.sayfa||location.hash.slice(1)||'ana',false)};
+h?.ready?h.ready(start):start(h?.data);
+}
+</script></body></html>

@@ -1,0 +1,86 @@
+const {app,BrowserWindow,ipcMain,net,shell,safeStorage,session,powerSaveBlocker}=require('electron');
+const path=require('path'),http=require('http'),crypto=require('crypto'),fs=require('fs'),os=require('os'),{Worker}=require('worker_threads');
+module.exports=O=>{
+const OLLAMA=process.env.SORU_OLLAMA||'http://127.0.0.1:11434',OPENAI='https://api.openai.com/v1/responses';
+const SESLER=app.isPackaged?path.join(process.resourcesPath,'sesler'):path.join(O.kok,'sesler');
+const LINK={ollama:'https://ollama.com/download',openai:'https://platform.openai.com/api-keys'};
+const gb=os.totalmem()/2**30;let ayar={saglayici:'yerel',model:gb>=15?'qwen3-vl:8b-instruct':'qwen3-vl:4b-instruct',oamodel:'gpt-6.1-terra',anahtar:'',telefon:false,kod:''},win;
+const dosya=()=>path.join(app.getPath('userData'),'ayar.json');const yaz=()=>fs.writeFileSync(dosya(),JSON.stringify(ayar));
+const anahtar=()=>{try{return ayar.anahtar?safeStorage.decryptString(Buffer.from(ayar.anahtar,'base64')):''}catch{return''}};
+const isler=new Map();
+async function* satir(r){const d=new TextDecoder();let k='';for await(const p of r.body){k+=d.decode(p,{stream:true});let i;while((i=k.indexOf('\n'))>=0){yield k.slice(0,i).trim();k=k.slice(i+1)}}if(k.trim())yield k.trim()}
+const oll=async(y,o)=>{try{return await net.fetch(OLLAMA+y,o)}catch(e){throw e?.name==='AbortError'?e:{code:'ollama_yok'}}};
+const hataYap=x=>({hata:x?.name==='AbortError'?'cancelled':x?.code&&typeof x.code==='string'?x.code:'upstream_error',mesaj:String(x?.message||'')});
+const guvenli=f=>async(e,...a)=>{if(e.senderFrame!==win?.webContents.mainFrame)return{hata:'izin'};try{return await f(e,...a)}catch(x){return hataYap(x)}};
+const isle=f=>guvenli(async(e,id,x)=>{const c=new AbortController();isler.set(id,c);try{return await f(y=>e.sender.send('olay-'+id,y),c.signal,x)}finally{isler.delete(id)}});
+ipcMain.handle('iptal',guvenli((e,id)=>{isler.get(id)?.abort()}));
+ipcMain.handle('ac',guvenli((e,a)=>{if(LINK[a])shell.openExternal(LINK[a])}));
+const durum=async()=>{let ollama=false,var_=false;try{const j=await(await net.fetch(OLLAMA+'/api/tags',{signal:AbortSignal.timeout(3000)})).json();ollama=true;var_=(j.models||[]).some(m=>m.name===ayar.model)}catch{}
+  return{saglayici:ayar.saglayici,model:ayar.model,oamodel:ayar.oamodel,anahtarVar:!!anahtar(),ollama,modelVar:var_,gb:Math.round(gb),surum:O.surum.surum,notlar:O.surum.notlar,guncelleme:gunc,telefon:ayar.telefon,adresler:sunucu?adresler():[],telHata}};
+ipcMain.handle('durum',guvenli(durum));
+ipcMain.handle('ayar',guvenli(async(e,a)=>{if(a.yeniKod)ayar.kod=crypto.randomBytes(12).toString('hex');if(typeof a.telefon==='boolean'){ayar.telefon=a.telefon;await sunucuAyarla()}if(['yerel','openai'].includes(a.saglayici))ayar.saglayici=a.saglayici;for(const k of['model','oamodel'])if(typeof a[k]==='string'&&/^[\w.:\/-]{1,80}$/.test(a[k]))ayar[k]=a[k];
+  if(typeof a.anahtar==='string'){if(!a.anahtar)ayar.anahtar='';else{if(!safeStorage.isEncryptionAvailable())throw{code:'kasa'};ayar.anahtar=safeStorage.encryptString(a.anahtar.trim()).toString('base64')}}yaz()}));
+ipcMain.handle('indir',isle(async(yolla,signal)=>{const r=await oll('/api/pull',{method:'POST',signal,body:JSON.stringify({model:ayar.model,stream:true})});if(!r.ok)throw{code:'indirme'};
+  let son=0;for await(const l of satir(r)){if(!l)continue;const j=JSON.parse(l);if(j.error)throw{code:'indirme',message:j.error};if(Date.now()-son>250||j.status==='success'){son=Date.now();yolla({durum:j.status,toplam:j.total||0,inen:j.completed||0})}}return{}}));
+const sorCalis=async(yolla,signal,x)=>{let t='',kesik=false,son=0;const ver=p=>{t+=p;if(Date.now()-son>200){son=Date.now();yolla(t)}};
+  const resim=(x.resimler||[]).map(b=>Buffer.from(b).toString('base64'));
+  try{if(ayar.saglayici==='yerel'){
+    const r=await oll('/api/chat',{method:'POST',signal,body:JSON.stringify({model:ayar.model,stream:true,keep_alive:'15m',messages:[{role:'user',content:x.metin,...(resim.length?{images:resim}:{})}],options:{num_ctx:16384,num_predict:9000,temperature:.3}})});
+    if(r.status===404)throw{code:'model_yok'};if(!r.ok)throw{code:/memory/i.test(await r.text())?'bellek':'upstream_error'};
+    for await(const l of satir(r)){if(!l)continue;const j=JSON.parse(l);if(j.error)throw{code:/memory/i.test(j.error)?'bellek':'upstream_error',message:j.error};if(j.message?.content)ver(j.message.content);if(j.done)kesik=j.done_reason==='length'}
+  }else{const k=anahtar();if(!k)throw{code:'anahtar'};
+    let r;try{r=await net.fetch(OPENAI,{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+k},body:JSON.stringify({model:ayar.oamodel,store:false,stream:true,input:[{role:'user',content:[{type:'input_text',text:x.metin},...resim.map(b=>({type:'input_image',image_url:'data:image/jpeg;base64,'+b}))]}]})})}catch(e){throw e?.name==='AbortError'?e:{code:'internet'}}
+    if(!r.ok)throw{code:{401:'anahtar',404:'oamodel',429:'rate_limited'}[r.status]||'upstream_error'};
+    for await(const l of satir(r)){if(!l.startsWith('data:'))continue;const s=l.slice(5).trim();if(s==='[DONE]')break;const j=JSON.parse(s);if(j.type==='response.output_text.delta')ver(j.delta);else if(j.type==='response.incomplete')kesik=true;else if(j.type==='response.refusal.delta')throw{code:'refused'};else if(j.type==='response.failed'||j.type==='error')throw{code:'upstream_error'}}}
+  }catch(e){if(t)yolla(t);throw e}
+  if(!t.trim())throw{code:'empty_completion'};yolla(t);return{text:t,truncated:kesik}};
+ipcMain.handle('sor',isle(sorCalis));
+// --- otomatik güncelleme: GitHub'daki küçük kod dosyaları, sha256 ile doğrulanır ---
+let gunc={durum:'yok'};const KAYNAK=(!app.isPackaged&&process.env.SORU_GUNCEL)||'https://raw.githubusercontent.com/yusufarsal40/soru-anlat/main/guncel/';
+async function guncelle(){if(['iniyor','hazir'].includes(gunc.durum))return gunc;const al=async f=>{const r=await net.fetch(KAYNAK+f,{cache:'no-store',signal:AbortSignal.timeout(60000)});if(!r.ok)throw Error('http '+r.status);return Buffer.from(await r.arrayBuffer())};
+  try{gunc={durum:'bakiyor'};const ham=await al('surum.json'),m=JSON.parse(ham);if(!/^\d+\.\d+\.\d+$/.test(m.surum))throw Error('surum');
+    if(!O.yeni(m.surum,O.surum.surum))return gunc={durum:'guncel'};if(m.taban!==O.TABAN)return gunc={durum:'kurulum',surum:m.surum};
+    try{if(JSON.parse(fs.readFileSync(path.join(O.G,'bozuk.json'))).surum===m.surum)return gunc={durum:'guncel'}}catch{}
+    const L=Object.entries(m.dosyalar||{});if(!L.length||L.length>200||!m.dosyalar['calis.js'])throw Error('liste');gunc={durum:'iniyor',surum:m.surum};
+    const gecici=path.join(O.G,'gecici'),hedef=path.join(O.G,m.surum);fs.rmSync(gecici,{recursive:true,force:true});
+    for(const[f,h]of L){if(!/^[\w-]+(\.[\w-]+)*(\/[\w-]+(\.[\w-]+)*)*$/.test(f))throw Error('ad');let b=null;try{b=fs.readFileSync(path.join(O.dizin,f))}catch{}const oz=b=>crypto.createHash('sha256').update(b).digest('hex');if(!b||oz(b)!==h){b=await al(f);if(oz(b)!==h)throw Error('ozet '+f)}const y=path.join(gecici,f);fs.mkdirSync(path.dirname(y),{recursive:true});fs.writeFileSync(y,b)}
+    fs.writeFileSync(path.join(gecici,'surum.json'),ham);fs.rmSync(hedef,{recursive:true,force:true});fs.renameSync(gecici,hedef);fs.writeFileSync(path.join(O.G,'etkin.json'),JSON.stringify({surum:m.surum,deneme:0}));
+    for(const x of fs.readdirSync(O.G))if(/^\d/.test(x)&&x!==m.surum&&path.join(O.G,x)!==O.dizin)fs.rmSync(path.join(O.G,x),{recursive:true,force:true});
+    return gunc={durum:'hazir',surum:m.surum,notlar:m.notlar}}catch(e){return gunc={durum:'hata',mesaj:String(e?.message||e)}}finally{try{win?.webContents.send('guncelleme',gunc)}catch{}}}
+ipcMain.handle('guncelle',guvenli(guncelle));ipcMain.handle('yeniden',guvenli(()=>{app.relaunch();app.quit()}));
+let isci=null,bek=new Map(),sn=0;
+const sesUret=(metin,ses)=>new Promise((ok,red)=>{if(!['fahrettin','fettah','ljspeech'].includes(ses))return red({code:'ses'});
+  if(!isci){isci=new Worker(path.join(__dirname,'ses.js'),{workerData:{sesler:SESLER,kok:O.kok}});const dus=h=>{for(const b of bek.values())b.red({code:'ses',message:String(h)});bek.clear();isci=null};isci.on('error',dus);isci.on('exit',dus);isci.on('message',m=>{const b=bek.get(m.id);bek.delete(m.id);if(b)m.hata?b.red({code:'ses',message:m.hata}):b.ok(m.veri)})}
+  const id=++sn;bek.set(id,{ok,red});isci.postMessage({id,metin:String(metin).slice(0,2000),ses})});
+ipcMain.handle('ses',guvenli((e,m,s)=>sesUret(m,s)));
+// --- telefondan kullanım: aynı Wi-Fi ağındaki cihazlara, gizli kodlu adresten ---
+let sunucu=null,telHata='';const PORT=8765,SAYFA=path.join(__dirname,'sayfa'),TUR={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+const ozel=a=>/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a);
+const adresler=()=>Object.entries(os.networkInterfaces()).flatMap(([ad,l])=>l.filter(x=>x.family==='IPv4'&&!x.internal&&ozel(x.address)).map(x=>({ip:x.address,sanal:/vethernet|docker|vmware|vmnet|virtualbox|wsl|bridge|utun|tap|^br-|^veth/i.test(ad)}))).sort((a,b)=>a.sanal-b.sanal||b.ip.startsWith('192')-a.ip.startsWith('192')).map(x=>`http://${x.ip}:${PORT}/${ayar.kod}/`);
+const govde=(q,enCok)=>new Promise((ok,red)=>{let n=0;const p=[];q.on('data',d=>{n+=d.length;if(n>enCok){red({code:'image_rejected'});q.destroy()}else p.push(d)});q.on('end',()=>{try{ok(JSON.parse(Buffer.concat(p).toString()||'{}'))}catch{red({code:'invalid_request'})}});q.on('error',red)});
+let aktif=0;
+async function istek(q,r){
+  const yol=decodeURIComponent(new URL(q.url,'http://x').pathname).split('/');const k=Buffer.from(yol[1]||''),g=Buffer.from(ayar.kod);
+  const ic=(q.socket.remoteAddress||'').replace('::ffff:','');r.setHeader('X-Content-Type-Options','nosniff');r.setHeader('Referrer-Policy','no-referrer');r.setHeader('Cache-Control','no-store');
+  if(!(ozel(ic)||ic==='127.0.0.1')||!g.length||k.length!==g.length||!crypto.timingSafeEqual(k,g)){r.writeHead(404);return r.end()}
+  if(yol.length===2){r.writeHead(302,{Location:'/'+ayar.kod+'/'});return r.end()}
+  const ne=yol.slice(2).join('/');
+  if(q.method==='POST'&&ne.startsWith('api/')){
+    if(!/^application\/json/.test(q.headers['content-type']||'')){r.writeHead(415);return r.end()}
+    const is=ne.slice(4);
+    if(is==='durum'){const d=await durum();r.setHeader('Content-Type','application/json');return r.end(JSON.stringify({uzak:true,saglayici:d.saglayici,model:d.model,anahtarVar:d.anahtarVar,ollama:d.ollama,modelVar:d.modelVar}))}
+    if(is==='ses'){try{const b=await govde(q,2e4),v=await sesUret(b.metin,b.ses);r.setHeader('Content-Type','audio/wav');return r.end(Buffer.from(v))}catch(e){r.writeHead(500,{'Content-Type':'application/json'});return r.end(JSON.stringify(hataYap(e)))}}
+    if(is==='sor'){r.setHeader('Content-Type','application/x-ndjson');const c=new AbortController();r.on('close',()=>c.abort());const uyku=powerSaveBlocker.start('prevent-app-suspension');const say=++aktif;const nabiz=setInterval(()=>r.write('{}\n'),10000);
+      try{if(say>2)throw{code:'rate_limited'};const b=await govde(q,2e7);const s=await sorCalis(t=>r.write(JSON.stringify({t})+'\n'),c.signal,{metin:String(b.metin||'').slice(0,60000),resimler:(b.resimler||[]).slice(0,2).map(x=>Buffer.from(String(x),'base64'))});r.write(JSON.stringify({son:s})+'\n')}catch(e){r.write(JSON.stringify({son:hataYap(e)})+'\n')}finally{aktif--;clearInterval(nabiz);powerSaveBlocker.stop(uyku);r.end()}return}
+  }
+  const d=path.join(SAYFA,ne||'index.html');if(q.method!=='GET'||!d.startsWith(SAYFA+path.sep)||!TUR[path.extname(d)]){r.writeHead(404);return r.end()}
+  fs.readFile(d,(e,v)=>{if(e){r.writeHead(404);return r.end()}r.setHeader('Content-Type',TUR[path.extname(d)]);r.end(v)})}
+async function sunucuAyarla(){telHata='';if(sunucu&&!ayar.telefon){sunucu.closeAllConnections();sunucu.close();sunucu=null}
+  if(ayar.telefon&&!sunucu){if(!ayar.kod)ayar.kod=crypto.randomBytes(12).toString('hex');await new Promise(ok=>{const s=http.createServer((q,r)=>istek(q,r).catch(()=>{try{r.writeHead(400)}catch{}r.end()}));s.once('error',e=>{telHata=e.code||'ag';ok()});s.listen(PORT,'0.0.0.0',()=>{sunucu=s;s.on('error',()=>{});ok()})})}}
+function pencereAc(){win=new BrowserWindow({width:1280,height:860,minWidth:380,minHeight:560,title:'Soru Anlatıcı',autoHideMenuBar:true,backgroundColor:'#1f3fc4',webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,autoplayPolicy:'no-user-gesture-required',backgroundThrottling:false}});
+  win.webContents.once('did-finish-load',()=>setTimeout(()=>O.tamam(),5000));win.loadFile(path.join(__dirname,'sayfa','index.html'));win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault())}
+app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus()}});
+app.whenReady().then(()=>{try{ayar={...ayar,...JSON.parse(fs.readFileSync(dosya(),'utf8'))}}catch{}
+  session.defaultSession.setPermissionRequestHandler((w,p,cb)=>cb(p==='fullscreen'));sunucuAyarla();pencereAc();setTimeout(guncelle,4000);setInterval(guncelle,6*36e5);app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)pencereAc()})});
+app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit()});
+};
