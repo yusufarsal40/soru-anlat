@@ -29,7 +29,7 @@ const sorCalis=async(yolla,signal,x,tekrar=0)=>{const ic=new AbortController();s
   const resim=(x.resimler||[]).map(b=>Buffer.from(b).toString('base64'));
   try{if(ayar.saglayici==='yerel'){
     const model=x.zor&&ayar.zorModel||ayar.model,melez=/^(qwen3\.[5-9]|gemma4|qwen4)/.test(model),dusunen=/thinking/.test(model)||melez&&x.zor;
-    const iste=dusun=>oll('/api/chat',{method:'POST',signal,body:JSON.stringify({model,stream:true,keep_alive:'15m',...(dusun===undefined?{}:{think:dusun}),messages:[{role:'user',content:x.metin,...(resim.length?{images:resim}:{})}],options:{num_ctx:dusunen||x.zor?24576:16384,num_predict:dusunen?16000:x.kisa?3000:12000,temperature:(x.zor?.6:.3)+tekrar*.2,repeat_penalty:x.zor||tekrar?1.12:1.05,repeat_last_n:x.zor||tekrar?512:128}})});
+    const iste=dusun=>oll('/api/chat',{method:'POST',signal,body:JSON.stringify({model,stream:true,keep_alive:'15m',...(dusun===undefined?{}:{think:dusun}),messages:[{role:'user',content:x.metin,...(resim.length?{images:resim}:{})}],options:{num_ctx:dusunen||x.zor?(gb>=28?32768:24576):16384,num_predict:dusunen?(gb>=28?22000:16000):x.kisa?3000:12000,temperature:(x.zor?.6:.3)+tekrar*.2,repeat_penalty:x.zor||tekrar?1.12:1.05,repeat_last_n:x.zor||tekrar?512:128}})});
     let r=await iste(melez?!!x.zor:undefined);if(r.status===400&&melez)r=await iste();
     if(r.status===404)throw{code:'model_yok'};if(!r.ok)throw{code:/memory/i.test(await r.text())?'bellek':'upstream_error'};
     for await(const l of satir(r)){if(!l)continue;const j=JSON.parse(l);if(j.error)throw{code:/memory/i.test(j.error)?'bellek':'upstream_error',message:j.error};if(j.message?.content)ver(j.message.content);else if(j.message?.thinking&&!t&&Date.now()-son>1500){son=Date.now();yolla('…')}if(j.done)kesik=j.done_reason==='length'}
@@ -96,6 +96,7 @@ function pencereAc(){win=new BrowserWindow({width:1280,height:860,minWidth:380,m
   win.webContents.once('did-finish-load',()=>setTimeout(()=>O.tamam(),5000));win.loadFile(path.join(__dirname,'sayfa','index.html'));win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault())}
 app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus()}});
 app.whenReady().then(()=>{try{ayar={...ayar,...JSON.parse(fs.readFileSync(dosya(),'utf8'))}}catch{}
+  if(ayar.zorModel==='qwen3-vl:30b-thinking')ayar.zorModel='qwen3-vl:30b-a3b-thinking';if(ayar.model==='qwen3-vl:30b')ayar.model='qwen3-vl:30b-a3b-instruct';
   session.defaultSession.setPermissionRequestHandler((w,p,cb)=>cb(p==='fullscreen'));sunucuAyarla();pencereAc();setTimeout(guncelle,4000);setTimeout(sesIndir,2500);setInterval(guncelle,6*36e5);app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)pencereAc()})});
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit()});
 };

@@ -1,13 +1,13 @@
 {
- "surum": "1.5.1",
+ "surum": "1.5.2",
  "taban": 1,
  "notlar": [
-  "Model aynı cümleleri tekrarlamaya takılırsa program artık fark edip durduruyor ve bir kez daha deniyor.",
-  "Olimpiyat çözücü önce soruyu doğru anladığını örnekle sınıyor; çözemezse yanlış cevap uydurmak yerine söylüyor."
+  "32 GB RAM'li bilgisayarlar için daha güçlü modeller eklendi.",
+  "Zor soru modelindeki yanlış bir ad düzeltildi."
  ],
  "dosyalar": {
   "bz2.js": "d65bcf600e30146a8c89e32e6f36d196a24a8311e0d5e1b11b1780321c947d16",
-  "calis.js": "2f89c26dcf56e7c37e5735eba676224cbbddabdf913e34e7129bdf2ead7ee800",
+  "calis.js": "aaa0369fe55f98fea9bbf5c8358bc806517fc968f67c384cdc3b931095d77863",
   "cozucu.js": "5bbadff1763263f25eccc47b72875c3ddec907e1717f6b06abffb92f4430fa6c",
   "ingilizce.txt": "a6ea267982e181f22a84e7e8a616fe7536747d247377d555e5782b601d1e9808",
   "okunus.js": "300cc1155f28abad507441250f6322f4afafa7734c981ef54048dd796a899001",
@@ -43,7 +43,7 @@
   "sayfa/fonts/KaTeX_Size4-Regular.woff2": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
   "sayfa/fonts/KaTeX_Typewriter-Regular.woff2": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
   "sayfa/ikon.png": "85c0e2b465a11911fa5af8b9e023bda8bbd443cb7eb90f186d97978f9a038026",
-  "sayfa/index.html": "a213460c8c2622c5e5273b4e06712f738d2d1b53ad086a5b17a26b7c1ceb65e1",
+  "sayfa/index.html": "9a27945e4edce9582de69f2f3057fdf50a262cf06ac0a90cdbbce9c6f287305a",
   "sayfa/katex.min.css": "505d5f829022bb7b4f24dfee0aa1141cd7bba67afe411d1240335f820960b5c3",
   "sayfa/katex.min.js": "dc84b296ec3e884de093158f760fd9d45b6c7abe58b5381557f4e138f46a58ae",
   "sayfa/motor.js": "901cdfae2cc8cf9aa8ba56655d1fb38ffd2c656d2701ddc94f7da78c7c08cee3",
