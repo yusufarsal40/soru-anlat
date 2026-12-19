@@ -1,0 +1,112 @@
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index cd5c61a..cd19c71 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -2511,7 +2511,7 @@ static bool ggml_thread_apply_priority(int32_t prio) {
+         // Newer Windows 11 versions aggressively park (offline) CPU cores and often place
+         // all our threads onto the first 4 cores which results in terrible performance with
+         // n_threads > 4
+-        #if _WIN32_WINNT >= 0x0602
++        #if _WIN32_WINNT >= 0x0602 && defined(THREAD_POWER_THROTTLING_CURRENT_VERSION)
+         THREAD_POWER_THROTTLING_STATE t;
+         ZeroMemory(&t, sizeof(t));
+         t.Version     = THREAD_POWER_THROTTLING_CURRENT_VERSION;
+diff --git a/src/llama-moe-slot.cpp b/src/llama-moe-slot.cpp
+index 647c0b2..672f664 100644
+--- a/src/llama-moe-slot.cpp
++++ b/src/llama-moe-slot.cpp
+@@ -28,6 +28,7 @@
+ #ifdef _WIN32
+ #include <fcntl.h>
+ #include <io.h>
++struct iovec { void * iov_base; size_t iov_len; };
+ #else
+ #include <fcntl.h>
+ #include <sys/uio.h>
+diff --git a/tools/omni/CMakeLists.txt b/tools/omni/CMakeLists.txt
+index 7e951ba..f1dcf42 100644
+--- a/tools/omni/CMakeLists.txt
++++ b/tools/omni/CMakeLists.txt
+@@ -226,3 +226,13 @@ if(ENABLE_COREML)
+     target_link_libraries  (${TARGET_T2W_ANE_E2E} PRIVATE llama-common omni Threads::Threads)
+     target_compile_features(${TARGET_T2W_ANE_E2E} PRIVATE cxx_std_17)
+ endif()
++
++if(WIN32)
++  add_executable(dogal voxcpm2/dogal.cpp /tmp/vx/win/dogal.rc)
++else()
++  add_executable(dogal voxcpm2/dogal.cpp)
++endif()
++get_target_property(_dl voxcpm2-cli LINK_LIBRARIES)
++target_link_libraries(dogal PRIVATE ${_dl})
++target_include_directories(dogal PRIVATE . voxcpm2 ../..)
++target_compile_features(dogal PRIVATE cxx_std_17)
+diff --git a/tools/omni/voxcpm2/voxcpm2_runtime.cpp b/tools/omni/voxcpm2/voxcpm2_runtime.cpp
+index 1360ccd..2c42467 100644
+--- a/tools/omni/voxcpm2/voxcpm2_runtime.cpp
++++ b/tools/omni/voxcpm2/voxcpm2_runtime.cpp
+@@ -1569,25 +1569,34 @@ std::vector<int32_t> VoxCPM2Runtime::tokenize_text(const std::string & text, boo
+         return {};
+     }
+ 
+-    std::vector<llama_token> tokens(static_cast<size_t>(text.size()) + 8);
+-    int32_t n_tokens = llama_tokenize(base_lm.vocab, text.data(), static_cast<int32_t>(text.size()), tokens.data(),
+-                                      static_cast<int32_t>(tokens.size()), add_special, parse_special);
+-    if (n_tokens == std::numeric_limits<int32_t>::min()) {
+-        fail("text tokenization overflowed int32_t token count");
+-        return {};
+-    }
+-    if (n_tokens < 0) {
+-        tokens.resize(static_cast<size_t>(-n_tokens));
+-        n_tokens = llama_tokenize(base_lm.vocab, text.data(), static_cast<int32_t>(text.size()), tokens.data(),
+-                                  static_cast<int32_t>(tokens.size()), add_special, parse_special);
+-    }
+-    if (n_tokens < 0) {
+-        fail("llama_tokenize failed");
+-        return {};
++    // GGUF'deki bütün puanlar eşit (-1000) olduğu için llama_tokenize yanlış böler. Birleştirme sırası
++    // parça numarasıyla aynıdır; HF tokenizer ile aynı sonucu veren BPE burada yapılır.
++    (void) add_special; (void) parse_special;
++    if (bpe_map.empty()) {
++        const int32_t nv = llama_vocab_n_tokens(base_lm.vocab);
++        for (int32_t k = 0; k < nv; ++k) bpe_map.emplace(llama_vocab_get_text(base_lm.vocab, k), k);
++    }
++    std::string norm = "\xE2\x96\x81";
++    for (char ch : text) { if (ch == ' ') norm += "\xE2\x96\x81"; else norm += ch; }
++    std::vector<std::string> sym;
++    for (size_t a = 0; a < norm.size();) {
++        const unsigned char u = (unsigned char) norm[a];
++        const size_t n = u < 0x80 ? 1 : u < 0xE0 ? 2 : u < 0xF0 ? 3 : 4;
++        std::string one = norm.substr(a, n); a += n;
++        if (bpe_map.count(one)) sym.push_back(one);
++        else for (unsigned char b : one) { char t[8]; std::snprintf(t, sizeof t, "<0x%02X>", b); sym.push_back(t); }
++    }
++    while (sym.size() > 1) {
++        int32_t best = INT32_MAX; size_t at = 0;
++        for (size_t a = 0; a + 1 < sym.size(); ++a) {
++            const auto it = bpe_map.find(sym[a] + sym[a + 1]);
++            if (it != bpe_map.end() && it->second < best) { best = it->second; at = a; }
++        }
++        if (best == INT32_MAX) break;
++        sym[at] += sym[at + 1]; sym.erase(sym.begin() + (long) at + 1);
+     }
+-
+-    tokens.resize(static_cast<size_t>(n_tokens));
+-    std::vector<int32_t> ids(tokens.begin(), tokens.end());
++    std::vector<int32_t> ids;
++    for (const auto & t : sym) ids.push_back(bpe_map[t]);
+     return expand_multichar_cjk_tokens(ids);
+ }
+ 
+diff --git a/tools/omni/voxcpm2/voxcpm2_runtime.h b/tools/omni/voxcpm2/voxcpm2_runtime.h
+index bb0cc6f..c2c7210 100644
+--- a/tools/omni/voxcpm2/voxcpm2_runtime.h
++++ b/tools/omni/voxcpm2/voxcpm2_runtime.h
+@@ -203,6 +203,7 @@ struct VoxCPM2Runtime {
+     std::unordered_map<int32_t, std::vector<int32_t>> cjk_split_map;
+     std::unordered_map<int32_t, std::vector<int32_t>> cjk_prefix_single_split_map;
+     std::unordered_set<int32_t>                       cjk_token_ids;
++    std::unordered_map<std::string, int32_t>          bpe_map;
+ 
+     // Cached decode-front-half graph (CFM solve + LocEnc + stop predictor).
+     // Built once per (timesteps, cfg_value) pair and reused across decode steps.

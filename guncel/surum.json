@@ -1,21 +1,26 @@
 {
- "surum": "1.6.0",
+ "surum": "1.7.0",
  "taban": 1,
  "notlar": [
-  "Kaynağım: PDF, not ve fotoğraflarından ders, test, kart; cevaplar sayfasını gösterir.",
-  "İki sesli radyo: Elif ve Kerem konuyu konuşur, araya girip soru sorabilirsin.",
-  "Öğrencin ol ve Hata dedektifi.",
-  "Testlerde ne kadar emin olduğunu sorar; ana sayfada bilgi galaksin var.",
-  "Bir seferde 5 fotoğraf eklenebilir. Olimpiyat çözücüde hız seçimi ve canlı süre."
+  "Doğal ses: ekran kartı yeten Windows bilgisayarlarda insan gibi konuşan dört yeni ses. Ayarlar'dan açılır.",
+  "İngilizce kelime ve cümlelerin okunuşu iyileştirildi.",
+  "Kaynağım: PDF, not ve fotoğraflarından ders, test, kart.",
+  "İki sesli radyo, Öğrencin ol, Hata dedektifi, Bilgi galaksisi.",
+  "Bir seferde 5 fotoğraf; Olimpiyat çözücüde hız seçimi."
  ],
  "dosyalar": {
   "bz2.js": "d65bcf600e30146a8c89e32e6f36d196a24a8311e0d5e1b11b1780321c947d16",
-  "calis.js": "88bc3c0f4a45f51d748dab2910430c0e36b1689666efe54dbc745ccae8325917",
+  "calis.js": "98d31fc29fdc06ce5fa237749a980109a3b8c814442e254a50490372811cd28a",
   "cozucu.js": "5bbadff1763263f25eccc47b72875c3ddec907e1717f6b06abffb92f4430fa6c",
+  "dogal.js": "77653be0153f08a0696d3a703d5158cc84fac2bd53f8814f107e3a4b3943d18d",
+  "dogal/dogal1.wav": "e94dc62e8ad9b00f1f82537ed463d09e1113f6bdcae46c5d62bbe5c9b70537fe",
+  "dogal/dogal2.wav": "3fac335bf0ec9055449e306d6e8822e23f397fae0923e971b2a34b9b3e52ab2b",
+  "dogal/dogal3.wav": "dfcd5371ae65c89db9354eba004f743bad6370faa71ad36696876596008d6387",
+  "dogal/dogal4.wav": "0eeb9125c76ba05edcc65e7672740b1b5923c1f005ea4c44c6e7bffff3988fbb",
   "ingilizce.txt": "a6ea267982e181f22a84e7e8a616fe7536747d247377d555e5782b601d1e9808",
-  "okunus.js": "300cc1155f28abad507441250f6322f4afafa7734c981ef54048dd796a899001",
-  "preload.js": "0c70a75962f7e5975f7a9b98e7033706978ac56ff18ab05638387157285b2f24",
-  "sayfa/arac.js": "3b12c463222cb340bf44b029d0d836c542ce155eb099d7d91a27e98b02630fa2",
+  "okunus.js": "e5fce2c61f454da3b44ad3eb7ab6bdb44bd3f273f20b4047c1236f3088e88603",
+  "preload.js": "cefb07d966243ff16f0a99a6495bd37f0da027432a9131c09c514597a2f19860",
+  "sayfa/arac.js": "0aeca81b467395b6d2cb09c22d7badcc39ab9ffa657304a86112ac87907c8e73",
   "sayfa/font.css": "ff41047e9d072f7d6da84163f02778fc2b3e03c9e42c2fb3e195ae2d31f072fa",
   "sayfa/font/figtree-latin-400-normal.woff2": "8f98dd642986f1fa39c45b89665a57372897c235b36028e0e4a136e43dc5f8ab",
   "sayfa/font/figtree-latin-600-normal.woff2": "367d713287918784702563518f59239989da815c80d3c7337686b9816635a08b",
@@ -46,7 +51,7 @@
   "sayfa/fonts/KaTeX_Size4-Regular.woff2": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
   "sayfa/fonts/KaTeX_Typewriter-Regular.woff2": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
   "sayfa/ikon.png": "85c0e2b465a11911fa5af8b9e023bda8bbd443cb7eb90f186d97978f9a038026",
-  "sayfa/index.html": "e0104c99773d61c5365f363a93b784971dbc931b6898469fa6a406e119dd45c4",
+  "sayfa/index.html": "9060f7bf8db64a9974e813ad414db0575f8a8ca0259f9dc540407615ffb59900",
   "sayfa/katex.min.css": "505d5f829022bb7b4f24dfee0aa1141cd7bba67afe411d1240335f820960b5c3",
   "sayfa/katex.min.js": "dc84b296ec3e884de093158f760fd9d45b6c7abe58b5381557f4e138f46a58ae",
   "sayfa/motor.js": "4d8ef52623d4efde92b7a6cfc68fff63dcff3f362379d69dbe653d6d104d9b63",
@@ -57,7 +62,7 @@
   "sayfa/qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
   "sayfa/tema.css": "5efa985f63642ba32ee9549fef27cd4e6142c25832a4be63992b968ddbab6813",
   "sayfa/uygulama.webmanifest": "af604be26ab98a6292b7822909a8349a46ecfeaee7f906fcd308a044160e0829",
-  "sayfa/yeni.js": "4f6fde2e717bae6194d642ddd680a6b1e49efe0adf768a32e0fbafb07daf241f",
+  "sayfa/yeni.js": "51b446d6a3ecc9c3d2bcb00efd8946a899a0d0a99842dedcdae9e592dad49f9a",
   "ses.js": "06da04ea0058d9839f8a61c1cf181fe60161e5a131e4e2ecaa4d658380c0940f"
  }
 }

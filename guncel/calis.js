@@ -5,7 +5,7 @@ const YENI=(d=>process.platform==='win32'&&/[^\x20-\x7e]/.test(d)&&process.env.P
 const OLLAMA=process.env.SORU_OLLAMA||'http://127.0.0.1:11434',OPENAI='https://api.openai.com/v1/responses';
 const SESLER=app.isPackaged?path.join(process.resourcesPath,'sesler'):path.join(O.kok,'sesler');
 const LINK={ollama:'https://ollama.com/download',openai:'https://platform.openai.com/api-keys'};
-const gb=os.totalmem()/2**30;let ayar={saglayici:'yerel',model:gb>=15?'qwen3-vl:8b-instruct':'qwen3-vl:4b-instruct',oamodel:'gpt-6.1-terra',zorModel:'',anahtar:'',telefon:false,kod:''},win;
+const gb=os.totalmem()/2**30;let ayar={saglayici:'yerel',model:gb>=15?'qwen3-vl:8b-instruct':'qwen3-vl:4b-instruct',oamodel:'gpt-6.1-terra',zorModel:'',anahtar:'',telefon:false,kod:'',dogal:false},win;
 const dosya=()=>path.join(app.getPath('userData'),'ayar.json');const yaz=()=>fs.writeFileSync(dosya(),JSON.stringify(ayar));
 const anahtar=()=>{try{return ayar.anahtar?safeStorage.decryptString(Buffer.from(ayar.anahtar,'base64')):''}catch{return''}};
 const isler=new Map();
@@ -17,7 +17,7 @@ const isle=f=>guvenli(async(e,id,x)=>{const c=new AbortController();isler.set(id
 ipcMain.handle('iptal',guvenli((e,id)=>{isler.get(id)?.abort()}));
 ipcMain.handle('ac',guvenli((e,a)=>{if(LINK[a])shell.openExternal(LINK[a])}));
 const durum=async()=>{let ollama=false,var_=false,modeller=[];try{const j=await(await net.fetch(OLLAMA+'/api/tags',{signal:AbortSignal.timeout(3000)})).json();ollama=true;modeller=(j.models||[]).map(m=>String(m.name));var_=modeller.includes(ayar.model)}catch{}
-  return{saglayici:ayar.saglayici,model:ayar.model,zorModel:ayar.zorModel,modeller,oamodel:ayar.oamodel,anahtarVar:!!anahtar(),ollama,modelVar:var_,gb:Math.round(gb),surum:O.surum.surum,notlar:O.surum.notlar,guncelleme:gunc,sesD,sesHata,telefon:ayar.telefon,adresler:sunucu?adresler():[],telHata}};
+  return{saglayici:ayar.saglayici,model:ayar.model,zorModel:ayar.zorModel,modeller,oamodel:ayar.oamodel,anahtarVar:!!anahtar(),ollama,modelVar:var_,gb:Math.round(gb),surum:O.surum.surum,notlar:O.surum.notlar,guncelleme:gunc,sesD,sesHata,dogal:dogal.durum(),telefon:ayar.telefon,adresler:sunucu?adresler():[],telHata}};
 ipcMain.handle('durum',guvenli(durum));
 ipcMain.handle('ayar',guvenli(async(e,a)=>{if(a.yeniKod)ayar.kod=crypto.randomBytes(12).toString('hex');if(typeof a.telefon==='boolean'){ayar.telefon=a.telefon;await sunucuAyarla()}if(['yerel','openai'].includes(a.saglayici))ayar.saglayici=a.saglayici;if(a.zorModel==='')ayar.zorModel='';for(const k of['model','oamodel','zorModel'])if(typeof a[k]==='string'&&/^[\w.:\/-]{1,80}$/.test(a[k]))ayar[k]=a[k];
   if(typeof a.anahtar==='string'){if(!a.anahtar)ayar.anahtar='';else{if(!safeStorage.isEncryptionAvailable())throw{code:'kasa'};ayar.anahtar=safeStorage.encryptString(a.anahtar.trim()).toString('base64')}}yaz()}));
@@ -25,7 +25,7 @@ ipcMain.handle('indir',isle(async(yolla,signal,x)=>{const ad=typeof x==='string'
   let son=0;for await(const l of satir(r)){if(!l)continue;const j=JSON.parse(l);if(j.error)throw{code:'indirme',message:j.error};if(Date.now()-son>250||j.status==='success'){son=Date.now();yolla({durum:j.status,toplam:j.total||0,inen:j.completed||0})}}return{}}));
 // Küçük modeller bazen aynı paragrafı sonsuza dek yazar. Döngünün başladığı yeri bulur, yoksa -1.
 function dongu(t){if(t.length<900)return -1;const k=t.slice(-4000),u=k.slice(-110);if(!/[\p{L}\d]/u.test(u))return -1;let n=0,i=-1;while((i=k.indexOf(u,i+1))>=0)n++;return n>=4?t.indexOf(u)+u.length:-1}
-const sorCalis=async(yolla,signal,x,tekrar=0)=>{const ic=new AbortController();signal.addEventListener('abort',()=>ic.abort());if(signal.aborted)ic.abort();const dis=signal;signal=ic.signal;let bak=0;let t='',kesik=false,son=0,dus=0;const ver=p=>{t+=p;if(t.length-bak>300){bak=t.length;const d=dongu(t);if(d>=0){t=t.slice(0,d);ic.abort();throw{code:'dongu'}}}if(Date.now()-son>200){son=Date.now();yolla(t)}};
+const sorCalis=async(yolla,signal,x,tekrar=0)=>{if(x.zor&&ayar.saglayici==='yerel')dogal.kapat();const ic=new AbortController();signal.addEventListener('abort',()=>ic.abort());if(signal.aborted)ic.abort();const dis=signal;signal=ic.signal;let bak=0;let t='',kesik=false,son=0,dus=0;const ver=p=>{t+=p;if(t.length-bak>300){bak=t.length;const d=dongu(t);if(d>=0){t=t.slice(0,d);ic.abort();throw{code:'dongu'}}}if(Date.now()-son>200){son=Date.now();yolla(t)}};
   const resim=(x.resimler||[]).map(b=>Buffer.from(b).toString('base64'));
   try{if(ayar.saglayici==='yerel'){
     const model=x.zor&&ayar.zorModel||ayar.model,melez=/^(qwen3\.[5-9]|gemma4|qwen4)/.test(model),dusunen=/thinking/.test(model)||melez&&x.zor;
@@ -38,7 +38,7 @@ const sorCalis=async(yolla,signal,x,tekrar=0)=>{const ic=new AbortController();s
     if(!r.ok)throw{code:{401:'anahtar',404:'oamodel',429:'rate_limited'}[r.status]||'upstream_error'};
     for await(const l of satir(r)){if(!l.startsWith('data:'))continue;const s=l.slice(5).trim();if(s==='[DONE]')break;const j=JSON.parse(s);if(j.type==='response.output_text.delta')ver(j.delta);else if(j.type==='response.incomplete')kesik=true;else if(j.type==='response.refusal.delta')throw{code:'refused'};else if(j.type==='response.failed'||j.type==='error')throw{code:'upstream_error'}}}
   }catch(e){if(e?.code==='dongu'&&!tekrar&&!dis.aborted)return sorCalis(yolla,dis,x,1);if(t)yolla(t);throw e}
-  if(!t.trim())throw{code:'empty_completion'};yolla(t);return{text:t,truncated:kesik}};
+  if(!t.trim())throw{code:'empty_completion'};yolla(t);if(!x.kisa&&!x.zor)dogal.onYukle();return{text:t,truncated:kesik}};
 ipcMain.handle('sor',isle(sorCalis));
 // --- otomatik güncelleme: GitHub'daki küçük kod dosyaları, sha256 ile doğrulanır ---
 let gunc={durum:'yok'};const KAYNAK=(!app.isPackaged&&process.env.SORU_GUNCEL)||'https://raw.githubusercontent.com/yusufarsal40/soru-anlat/main/guncel/';
@@ -54,7 +54,13 @@ async function guncelle(){if(['iniyor','hazir'].includes(gunc.durum))return gunc
     return gunc={durum:'hazir',surum:m.surum,notlar:m.notlar}}catch(e){return gunc={durum:'hata',mesaj:String(e?.message||e)}}finally{try{win?.webContents.send('guncelleme',gunc)}catch{}}}
 ipcMain.handle('guncelle',guvenli(guncelle));ipcMain.handle('yeniden',guvenli(()=>{app.relaunch();app.quit()}));
 let isci=null,bek=new Map(),sn=0;
-const sesUret=(metin,ses,dil)=>new Promise((ok,red)=>{if(!/^[a-z]+\d?$/.test(String(ses)))return red({code:'ses'});
+// Doğal ses (isteğe bağlı, ekran kartında). Kullanılamadığında aynı cinsten hafif ses çalar.
+const test=!app.isPackaged&&process.env.SORU_DOGAL?JSON.parse(process.env.SORU_DOGAL):null;
+const dogal=require('./dogal.js')({net,kok:app.getPath('userData'),acikMi:()=>ayar.dogal,bildir:()=>win?.webContents.send('guncelleme',gunc),test});app.on('before-quit',()=>dogal.kapat());
+ipcMain.handle('dogal',guvenli(async(e,i)=>{if(i==='ac'||i==='kapat'||i==='indir'){ayar.dogal=i!=='kapat';yaz();if(i==='kapat')dogal.kapat()}if(i==='ac')await dogal.islem('yeniden');if(['indir','dur','sil'].includes(i))await dogal.islem(i);return dogal.durum()}));
+const HAFIF={dogal1:'kadin1',dogal2:'kadin5',dogal3:'erkek1',dogal4:'erkek2'};
+const sesUret=async(metin,ses,dil)=>{if(HAFIF[ses]){const w=await dogal.ses(String(metin).slice(0,2000),ses,dil==='en'?'en':undefined);if(w)return w;ses=HAFIF[ses]}return hafifSes(metin,ses,dil)};
+const hafifSes=(metin,ses,dil)=>new Promise((ok,red)=>{if(!/^[a-z]+\d?$/.test(String(ses)))return red({code:'ses'});
   if(!isci){isci=new Worker(path.join(__dirname,'ses.js'),{workerData:{sesler:SESLER,kok:O.kok,yeni:YENI}});const dus=h=>{for(const b of bek.values())b.red({code:'ses',message:String(h)});bek.clear();isci=null};isci.on('error',dus);isci.on('exit',dus);isci.on('message',m=>{const b=bek.get(m.id);bek.delete(m.id);if('yeni'in m)sesHata=m.yeniHata||'';if(b)m.hata?b.red({code:'ses',message:m.hata}):b.ok(m.veri)})}
   const id=++sn;bek.set(id,{ok,red});isci.postMessage({id,metin:String(metin).slice(0,2000),ses,dil:dil==='en'?'en':undefined})});
 ipcMain.handle('ses',guvenli((e,m,s,d)=>sesUret(m,s,d)));
@@ -83,7 +89,7 @@ async function istek(q,r){
   if(q.method==='POST'&&ne.startsWith('api/')){
     if(!/^application\/json/.test(q.headers['content-type']||'')){r.writeHead(415);return r.end()}
     const is=ne.slice(4);
-    if(is==='durum'){const d=await durum();r.setHeader('Content-Type','application/json');return r.end(JSON.stringify({uzak:true,saglayici:d.saglayici,model:d.model,anahtarVar:d.anahtarVar,ollama:d.ollama,modelVar:d.modelVar,sesD:d.sesD,sesHata:d.sesHata}))}
+    if(is==='durum'){const d=await durum();r.setHeader('Content-Type','application/json');return r.end(JSON.stringify({uzak:true,saglayici:d.saglayici,model:d.model,anahtarVar:d.anahtarVar,ollama:d.ollama,modelVar:d.modelVar,sesD:d.sesD,sesHata:d.sesHata,dogal:{durum:d.dogal.durum,acik:d.dogal.acik}}))}
     if(is==='ses'){try{const b=await govde(q,2e4),v=await sesUret(b.metin,b.ses,b.dil);r.setHeader('Content-Type','audio/wav');return r.end(Buffer.from(v))}catch(e){r.writeHead(500,{'Content-Type':'application/json'});return r.end(JSON.stringify(hataYap(e)))}}
     if(is==='sor'){r.setHeader('Content-Type','application/x-ndjson');const c=new AbortController();r.on('close',()=>c.abort());const uyku=powerSaveBlocker.start('prevent-app-suspension');const say=++aktif;const nabiz=setInterval(()=>r.write('{}\n'),10000);
       try{if(say>2)throw{code:'rate_limited'};const b=await govde(q,2e7);const s=await sorCalis(t=>r.write(JSON.stringify({t})+'\n'),c.signal,{kisa:!!b.kisa,zor:!!b.zor,metin:String(b.metin||'').slice(0,60000),resimler:(b.resimler||[]).slice(0,5).map(x=>Buffer.from(String(x),'base64'))});r.write(JSON.stringify({son:s})+'\n')}catch(e){r.write(JSON.stringify({son:hataYap(e)})+'\n')}finally{aktif--;clearInterval(nabiz);powerSaveBlocker.stop(uyku);r.end()}return}
