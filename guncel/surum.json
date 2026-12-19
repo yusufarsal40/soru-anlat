@@ -1,14 +1,19 @@
 {
- "surum": "1.2.0",
+ "surum": "1.3.0",
  "taban": 1,
  "notlar": [
-  "Otomatik güncelleme eklendi.",
-  "Model inmiyorsa nedeni yazıyor.",
-  "Telefon bağlanmıyorsa yardım adımları eklendi."
+  "Yepyeni doğal sesler: 3 kadın, 3 erkek. İngilizce artık İngilizce okunuyor.",
+  "Sorunun üzerinde çizim: verilenler ve istenen, fotoğrafta ya da metinde işaretleniyor.",
+  "Daha açıklayıcı dersler: her adımda ne, neden ve nasıl.",
+  "Sohbet: öğretmene yaz, fotoğraf gönder, cevabı videoya çevir.",
+  "Yanlışlarım listesi, süreli deneme sınavı, yedek alma ve klavye kısayolları."
  ],
  "dosyalar": {
-  "calis.js": "2032fed8cca922c9a1ca006304e9a60d9b7ebbb7b4ec599a418bf58d57405067",
-  "preload.js": "b2fde07e3f49afabf873a13b0a42b6d7720032489a7f5fdab783b2374c9da682",
+  "bz2.js": "d65bcf600e30146a8c89e32e6f36d196a24a8311e0d5e1b11b1780321c947d16",
+  "calis.js": "6fce20b35c9e0e1c526f324b796ac5e2fde43de2f52fbd9ac3dddc1c3d5bcaf4",
+  "cozucu.js": "5bbadff1763263f25eccc47b72875c3ddec907e1717f6b06abffb92f4430fa6c",
+  "okunus.js": "e6b8285a2264f17f35869732fe80f770fa6eef4f102dff7b2d6052120e803e92",
+  "preload.js": "8e9e341354f05030c72f17e7fb82315369195fc2a23cd25142a5fce027b69d4a",
   "sayfa/font.css": "ff41047e9d072f7d6da84163f02778fc2b3e03c9e42c2fb3e195ae2d31f072fa",
   "sayfa/font/figtree-latin-400-normal.woff2": "8f98dd642986f1fa39c45b89665a57372897c235b36028e0e4a136e43dc5f8ab",
   "sayfa/font/figtree-latin-600-normal.woff2": "367d713287918784702563518f59239989da815c80d3c7337686b9816635a08b",
@@ -39,12 +44,12 @@
   "sayfa/fonts/KaTeX_Size4-Regular.woff2": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
   "sayfa/fonts/KaTeX_Typewriter-Regular.woff2": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
   "sayfa/ikon.png": "85c0e2b465a11911fa5af8b9e023bda8bbd443cb7eb90f186d97978f9a038026",
-  "sayfa/index.html": "b91bfcb602262e67e6b0ca0c712a5a2b127768ab53a4c35fbde4e4135b544645",
+  "sayfa/index.html": "5960a97585ac2d2447959807860eac02ec6495462c449b7af43aca0f784f5916",
   "sayfa/katex.min.css": "505d5f829022bb7b4f24dfee0aa1141cd7bba67afe411d1240335f820960b5c3",
   "sayfa/katex.min.js": "dc84b296ec3e884de093158f760fd9d45b6c7abe58b5381557f4e138f46a58ae",
-  "sayfa/motor.js": "fce986bdcd69f77c2f521872587aa462431c9a84cb78a9fd5425c7a2044fda92",
+  "sayfa/motor.js": "88a3e51c36924114226c362294335d0d6cc3546f3cbddb73b567ba60b87f5373",
   "sayfa/qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
   "sayfa/uygulama.webmanifest": "af604be26ab98a6292b7822909a8349a46ecfeaee7f906fcd308a044160e0829",
-  "ses.js": "21c30ccd562a653e700b8b994a70a441b627fd6a4391b22f19370405df6aafd2"
+  "ses.js": "f87f577186d2300c98e98305119c9883ebbd97b1d46d4a70f61092af7d604145"
  }
 }

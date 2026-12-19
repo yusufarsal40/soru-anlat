@@ -11,7 +11,7 @@ Electron ile yazılmış, Türkçe, sesli ve çizimli ders programı. Kullanıc�
 6. Kayıtlı dersler bozulmasın: `sa-` ile başlayan localStorage anahtarlarının ve kimliklerin biçimini koru.
 
 ## Dosyalar
-- `guncel/calis.js`: ana süreç (yapay zekâ, ses, telefon sunucusu, güncelleme). `guncel/preload.js`: köprü. `guncel/ses.js`: ses üretimi.
+- `guncel/calis.js`: ana süreç (yapay zekâ, ses, telefon sunucusu, güncelleme). `guncel/preload.js`: köprü. `guncel/ses.js`: ses üretimi. `guncel/okunus.js`: metni sese hazırlar (dil ayırma, sayı ve sembol okunuşu). `guncel/cozucu.js`, `bz2.js`: indirilen ses paketini açar.
 - `guncel/sayfa/index.html`: arayüz (doğrudan düzenle). `guncel/sayfa/motor.js`: sayfa ile program ya da telefon arasındaki bağlantı.
 - `kaynak/main.js`: başlatıcı. Otomatik güncellenmez; değişirse yeni kurulum dosyası gerekir.
 - `kaynak/web.html`, `kaynak/donustur.py`: Claude'daki web sürümü ve ilk dönüştürme; günlük işte kullanılmaz.

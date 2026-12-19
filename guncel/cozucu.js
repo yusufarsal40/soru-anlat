@@ -1,0 +1,5 @@
+// Ses paketini açar: tar.bz2 -> izinli model dosyaları.
+const {parentPort,workerData:{arsiv,hedef}}=require('worker_threads');const fs=require('fs'),path=require('path');
+try{const t=require('./bz2.js').decode(fs.readFileSync(arsiv)),izin=/^(duration_predictor|text_encoder|vector_estimator|vocoder)\.int8\.onnx$|^tts\.json$|^unicode_indexer\.bin$|^voice\.bin$|^LICENSE$|^README\.md$/;let i=0,n=0;fs.rmSync(hedef,{recursive:true,force:true});fs.mkdirSync(hedef,{recursive:true});
+  while(i+512<=t.length&&t[i]){const ad=path.posix.basename(t.toString('utf8',i,i+100).split('\0')[0]),b=parseInt(t.toString('ascii',i+124,i+136).replace(/\0/g,'').trim(),8)||0,tur=String.fromCharCode(t[i+156]);if((tur==='0'||tur==='\0')&&izin.test(ad)){fs.writeFileSync(path.join(hedef,ad),t.subarray(i+512,i+512+b));n++}i+=512+Math.ceil(b/512)*512}
+  if(n<8)throw Error('eksik');fs.writeFileSync(path.join(hedef,'tamam'),'1');parentPort.postMessage({})}catch(e){parentPort.postMessage({hata:String(e&&e.message||e)})}
