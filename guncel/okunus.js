@@ -16,12 +16,15 @@ function turkce(s){
   s=s.replace(/(\d{1,3}(?:\.\d{3})+)(?![\d])/g,x=>x.replace(/\./g,'')).replace(/(\d+)[.,](\d+)/g,(m,a,b)=>' '+sayi(a)+' virgül '+sayi(b)+' ').replace(/(\d{1,3})\.(?=\s+[a-zçğıöşü])/g,(m,a)=>sira(a)).replace(/\d+/g,x=>' '+sayi(x)+' ');
   s=s.replace(/\s+['’](?=\p{L})/gu,'').replace(/(?<![\p{L}'’])([b-df-hk-np-tv-zB-DF-HK-NP-TV-Z])(?:['’](?=\p{L}))?(?!\p{L}{2})(?!\p{L})/gu,(m,a)=>HARF[a.toLowerCase()]||m).replace(/\(([^()]*)\)/g,' $1 ').replace(/[()[\]"“”«»|~]/g,' ');
   return s.replace(/\s+([.,!?;:])/g,'$1').replace(/([,;:])(?:\s*[,;:])+/g,'$1').replace(/\s+/g,' ').trim()}
+const KISA=new Set('go get got see say use try run buy eat ask who how why any all new old own may can will one two me us so then when than like want need'.split(' '));
 const ING=new Set(require('fs').readFileSync(require('path').join(__dirname,'ingilizce.txt'),'utf8').split('\n')),YARDIM=new Set('a an the to in on of at by is are was were be been it as if or and for with from not no do does did has have had i you he she we they my your his her its our their this that up out off over'.split(' '));
 // Türkçe cümlenin içindeki İngilizce kelime ve kalıpları ayırır; kelimeye eklenen Türkçe ek ("although'un") okunmaz.
 function kelimeAyir(c){const P=c.split(/(?<!\p{L})([A-Za-z]+(?:-[A-Za-z]+)*(?:['’][a-zçğıöşü]+)?)(?!\p{L})/u),T=[];for(let i=0;i<P.length;i++){if(!P[i])continue;if(i%2===0){T.push({m:P[i],d:/^[\s,]*$/.test(P[i])?'?':'tr'});continue}
     const onceki=P[i-1]||'',w=P[i].replace(/['’].*$/,''),k=w.toLowerCase();if(/[\p{L}\d^]$/u.test(onceki)){T.push({m:P[i],d:'tr'});continue}const dogru=k.split('-').every(x=>ING.has(x)||YARDIM.has(x))&&k.split('-').some(x=>ING.has(x)),basta=!T.some(t=>/\p{L}/u.test(t.m));
     T.push({m:dogru?w:P[i],d:dogru?'en':YARDIM.has(k)&&(k.length>1||w==='I')?'y':'tr',ozel:!basta&&/^[A-Z][a-z]/.test(w)})}
   let d=1;while(d){d=0;for(let i=0;i<T.length;i++)if(T[i].d==='y'){const a=T[i-1]?.d==='?'?T[i-2]:T[i-1],b=T[i+1]?.d==='?'?T[i+2]:T[i+1];const iki=/^(on|at|an|in|is|it|as|her|his|do|or|up|o)$/i.test(T[i].m);if(iki?a?.d==='en'&&b&&b.d!=='tr':a?.d==='en'||b?.d==='en'&&!TR.has(T[i].m.toLowerCase())){T[i].d='en';d=1}}}
+  // İngilizce cümlenin ortasında kalan kısa kelime ("decided to go hiking") İngilizce okunur.
+  for(let i=1;i<T.length-1;i++)if(T[i].d!=='en'&&KISA.has(T[i].m.toLowerCase())){const a=T[i-1]?.d==='?'?T[i-2]:T[i-1],b=T[i+1]?.d==='?'?T[i+2]:T[i+1];if(a?.d==='en'&&b?.d==='en')T[i].d='en'}
   for(let i=0;i<T.length;i++){if(T[i].d==='y')T[i].d='tr';if(T[i].d==='en'&&T[i].ozel&&![T[i-2],T[i+2]].some(x=>x?.d==='en'))T[i].d='tr'}
   for(let i=0;i<T.length;i++)if(T[i].d==='?')T[i].d=T[i-1]?.d==='en'&&T[i+1]?.d==='en'?'en':'tr';const S=[];for(const t of T){const s=S.at(-1);if(s&&(s[0]===t.d||!/[\p{L}\d=+<>√π]/u.test(t.m)))s[1]+=t.m;else S.push([t.d,t.m])}return S}
 const ingMi=c=>{if(/[ğışçöüĞİŞÇÖÜ]/.test(c))return false;const k=c.toLowerCase().match(/[a-z]+/g)||[],b=k.filter(x=>ING.has(x)||YARDIM.has(x)).length;return k.length>1&&k.some(x=>ING.has(x)||k.length>2)&&b/k.length>=(k.length>=6?.65:.85)};
@@ -33,4 +36,7 @@ function parcala(metin,dil){metin=String(metin).replace(/\*\*|`|#+ /g,'');const 
   for(const c of metin.split(CUM)){if(!c.trim())continue;const A=[];for(const x of c.split(/(«[^»]*»|[“"][^”"]{2,}[”"])/)){if(!x)continue;if(x[0]==='«'){A.push([/[ğışçöüĞİŞÇÖÜ]/.test(x)?'tr':'en',x]);continue}if(ingMi(x)){A.push(['en',x]);continue}A.push(...kelimeAyir(x))}
     A.forEach(([d,m],i)=>ekle(d,m,i===A.length-1?ara(c):.04))}
   return P}
-module.exports={parcala,turkce,enMi:ingMi};
+// Doğal ses cümleyi bütün okur: dil parçaları yeniden birleşir, kısa cümleler bir araya gelir.
+function dogalMetin(metin,dil){const C=[];let y=true;for(const p of parcala(metin,dil)){if(y)C.push({metin:p.metin,son:p.son});else{const s=C.at(-1);s.metin+=(/^[,.;:!?]/.test(p.metin)?'':' ')+p.metin;s.son=p.son}y=p.son>=.3}
+  const T=[];for(const c of C){if(!/[.!?…,;:]$/.test(c.metin))c.metin+='.';const s=T.at(-1);if(s&&s.metin.length+c.metin.length<170){s.metin+=' '+c.metin;s.son=c.son}else T.push({...c})}return T.map(t=>({metin:t.metin,son:Math.min(t.son,.3)}))}
+module.exports={dogalMetin,parcala,turkce,enMi:ingMi};
