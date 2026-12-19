@@ -1,6 +1,5 @@
 // Metni sese hazırlar: dili ayırır (tr/en), Türkçede sayı ve sembolleri okunduğu gibi yazar.
-const EN=new Set('the is are was were be been an of to and in that it they he she we you this these those with for which who what when where why how because although though but not from by their his her its our your or if than then there has have had do does did can could will would should may might must about into over most more some any all each such only also while however therefore'.split(' ')),TR=new Set('ve bir bu şu o ile için de da ne mi mı mu mü çok daha en gibi ama yani kadar olan olarak var yok değil biz sen ben her hangi burada şimdi önce sonra cümle kelime demek anlamı'.split(' '));
-const enMi=s=>{if(/[ğışçöüĞİŞÇÖÜ]/.test(s))return false;const k=s.toLowerCase().match(/[a-zâîû']+/g)||[];if(k.length<2)return false;const e=k.filter(x=>EN.has(x)).length,t=k.filter(x=>TR.has(x)).length;return e>0&&e>t&&e/k.length>=.12};
+const TR=new Set('ve bir bu şu o ile için de da ne mi mı mu mü çok daha en gibi ama yani kadar olan olarak var yok değil biz sen ben her hangi burada şimdi önce sonra cümle kelime demek anlamı'.split(' '));
 const B=['','bir','iki','üç','dört','beş','altı','yedi','sekiz','dokuz'],O=['','on','yirmi','otuz','kırk','elli','altmış','yetmiş','seksen','doksan'];
 const uc=n=>{const y=n/100|0,o=(n%100)/10|0,b=n%10;return[y?(y>1?B[y]+' ':'')+'yüz':'',O[o],B[b]].filter(Boolean).join(' ')};
 const sayi=s=>{if(s.length>15||/^0\d/.test(s))return[...s].map(c=>c==='0'?'sıfır':B[c]).join(' ');let n=Number(s);if(!n)return'sıfır';const a=['','bin','milyon','milyar','trilyon'],p=[];for(let i=0;n;i++,n=Math.floor(n/1000)){const g=n%1000;if(g)p.unshift(i===1&&g===1?'bin':uc(g)+(a[i]?' '+a[i]:''))}return p.join(' ')};
@@ -17,8 +16,21 @@ function turkce(s){
   s=s.replace(/(\d{1,3}(?:\.\d{3})+)(?![\d])/g,x=>x.replace(/\./g,'')).replace(/(\d+)[.,](\d+)/g,(m,a,b)=>' '+sayi(a)+' virgül '+sayi(b)+' ').replace(/(\d{1,3})\.(?=\s+[a-zçğıöşü])/g,(m,a)=>sira(a)).replace(/\d+/g,x=>' '+sayi(x)+' ');
   s=s.replace(/\s+['’](?=\p{L})/gu,'').replace(/(?<![\p{L}'’])([b-df-hk-np-tv-zB-DF-HK-NP-TV-Z])(?:['’](?=\p{L}))?(?!\p{L}{2})(?!\p{L})/gu,(m,a)=>HARF[a.toLowerCase()]||m).replace(/\(([^()]*)\)/g,' $1 ').replace(/[()[\]"“”«»|~]/g,' ');
   return s.replace(/\s+([.,!?;:])/g,'$1').replace(/([,;:])(?:\s*[,;:])+/g,'$1').replace(/\s+/g,' ').trim()}
-function parcala(metin,dil){metin=String(metin).replace(/\*\*|`|#+ /g,'');if(dil==='en')return[{dil:'en',metin:metin.replace(/[«»]/g,'')}];
-  const P=[];const ekle=(d,m)=>{m=d==='tr'?turkce(m):m.replace(/[«»"“”]/g,'').trim();if(!/[\p{L}\d]/u.test(m))return;const s=P.at(-1);if(s&&s.dil===d&&s.metin.length+m.length<220)s.metin+=' '+m;else P.push({dil:d,metin:m})};
-  for(const x of metin.split(/(«[^»]*»|[“"][^”"]{3,}[”"])/)){if(!x)continue;if(x[0]==='«'){ekle(/[ğışçöüĞİŞÇÖÜ]/.test(x)?'tr':'en',x);continue}for(const c of x.split(/(?<=[.!?…])\s+(?=[\p{Lu}\d"“«])/u))ekle(enMi(c)?'en':'tr',c)}
+const ING=new Set(require('fs').readFileSync(require('path').join(__dirname,'ingilizce.txt'),'utf8').split('\n')),YARDIM=new Set('a an the to in on of at by is are was were be been it as if or and for with from not no do does did has have had i you he she we they my your his her its our their this that up out off over'.split(' '));
+// Türkçe cümlenin içindeki İngilizce kelime ve kalıpları ayırır; kelimeye eklenen Türkçe ek ("although'un") okunmaz.
+function kelimeAyir(c){const P=c.split(/(?<!\p{L})([A-Za-z]+(?:-[A-Za-z]+)*(?:['’][a-zçğıöşü]+)?)(?!\p{L})/u),T=[];for(let i=0;i<P.length;i++){if(!P[i])continue;if(i%2===0){T.push({m:P[i],d:/^[\s,]*$/.test(P[i])?'?':'tr'});continue}
+    const onceki=P[i-1]||'',w=P[i].replace(/['’].*$/,''),k=w.toLowerCase();if(/[\p{L}\d^]$/u.test(onceki)){T.push({m:P[i],d:'tr'});continue}const dogru=k.split('-').every(x=>ING.has(x)||YARDIM.has(x))&&k.split('-').some(x=>ING.has(x)),basta=!T.some(t=>/\p{L}/u.test(t.m));
+    T.push({m:dogru?w:P[i],d:dogru?'en':YARDIM.has(k)&&(k.length>1||w==='I')?'y':'tr',ozel:!basta&&/^[A-Z][a-z]/.test(w)})}
+  let d=1;while(d){d=0;for(let i=0;i<T.length;i++)if(T[i].d==='y'){const a=T[i-1]?.d==='?'?T[i-2]:T[i-1],b=T[i+1]?.d==='?'?T[i+2]:T[i+1];const iki=/^(on|at|an|in|is|it|as|her|his|do|or|up|o)$/i.test(T[i].m);if(iki?a?.d==='en'&&b&&b.d!=='tr':a?.d==='en'||b?.d==='en'&&!TR.has(T[i].m.toLowerCase())){T[i].d='en';d=1}}}
+  for(let i=0;i<T.length;i++){if(T[i].d==='y')T[i].d='tr';if(T[i].d==='en'&&T[i].ozel&&![T[i-2],T[i+2]].some(x=>x?.d==='en'))T[i].d='tr'}
+  for(let i=0;i<T.length;i++)if(T[i].d==='?')T[i].d=T[i-1]?.d==='en'&&T[i+1]?.d==='en'?'en':'tr';const S=[];for(const t of T){const s=S.at(-1);if(s&&(s[0]===t.d||!/[\p{L}\d=+<>√π]/u.test(t.m)))s[1]+=t.m;else S.push([t.d,t.m])}return S}
+const ingMi=c=>{if(/[ğışçöüĞİŞÇÖÜ]/.test(c))return false;const k=c.toLowerCase().match(/[a-z]+/g)||[],b=k.filter(x=>ING.has(x)||YARDIM.has(x)).length;return k.length>1&&k.some(x=>ING.has(x)||k.length>2)&&b/k.length>=(k.length>=6?.65:.85)};
+function parcala(metin,dil){metin=String(metin).replace(/\*\*|`|#+ /g,'');const P=[];
+  // Her parça bir cümle ya da cümle içi dil bölümüdür; son: ardından gelecek sessizlik (sn).
+  const ekle=(d,m,son)=>{const ham=m;m=d==='tr'?turkce(m):m.replace(/[«»"“”$\\{}]/g,' ').replace(/\s+/g,' ').trim();if(!/[\p{L}\d]/u.test(m)){if(P.length&&/[.!?…,;:]/.test(ham))P.at(-1).son=Math.max(P.at(-1).son,/[.!?…]/.test(ham)?.38:.16);return}const s=P.at(-1);if(s&&s.dil===d&&s.ic){s.metin+=' '+m;s.son=son;s.ic=son<.1;return}P.push({dil:d,metin:m,son,ic:son<.1})};
+  const CUM=/(?<=[.!?…])\s+(?=[\p{Lu}\d"“«])/u,ara=c=>/[?]\s*$/.test(c)?.5:/[.!…]\s*$/.test(c)?.38:/[:;]\s*$/.test(c)?.25:.3;
+  if(dil==='en'){for(const c of metin.split(CUM))ekle('en',c,ara(c));return P}
+  for(const c of metin.split(CUM)){if(!c.trim())continue;const A=[];for(const x of c.split(/(«[^»]*»|[“"][^”"]{2,}[”"])/)){if(!x)continue;if(x[0]==='«'){A.push([/[ğışçöüĞİŞÇÖÜ]/.test(x)?'tr':'en',x]);continue}if(ingMi(x)){A.push(['en',x]);continue}A.push(...kelimeAyir(x))}
+    A.forEach(([d,m],i)=>ekle(d,m,i===A.length-1?ara(c):.04))}
   return P}
-module.exports={parcala,turkce,enMi};
+module.exports={parcala,turkce,enMi:ingMi};
