@@ -1,13 +1,16 @@
 {
- "surum": "1.5.2",
+ "surum": "1.6.0",
  "taban": 1,
  "notlar": [
-  "32 GB RAM'li bilgisayarlar için daha güçlü modeller eklendi.",
-  "Zor soru modelindeki yanlış bir ad düzeltildi."
+  "Kaynağım: PDF, not ve fotoğraflarından ders, test, kart; cevaplar sayfasını gösterir.",
+  "İki sesli radyo: Elif ve Kerem konuyu konuşur, araya girip soru sorabilirsin.",
+  "Öğrencin ol ve Hata dedektifi.",
+  "Testlerde ne kadar emin olduğunu sorar; ana sayfada bilgi galaksin var.",
+  "Bir seferde 5 fotoğraf eklenebilir. Olimpiyat çözücüde hız seçimi ve canlı süre."
  ],
  "dosyalar": {
   "bz2.js": "d65bcf600e30146a8c89e32e6f36d196a24a8311e0d5e1b11b1780321c947d16",
-  "calis.js": "aaa0369fe55f98fea9bbf5c8358bc806517fc968f67c384cdc3b931095d77863",
+  "calis.js": "88bc3c0f4a45f51d748dab2910430c0e36b1689666efe54dbc745ccae8325917",
   "cozucu.js": "5bbadff1763263f25eccc47b72875c3ddec907e1717f6b06abffb92f4430fa6c",
   "ingilizce.txt": "a6ea267982e181f22a84e7e8a616fe7536747d247377d555e5782b601d1e9808",
   "okunus.js": "300cc1155f28abad507441250f6322f4afafa7734c981ef54048dd796a899001",
@@ -43,14 +46,18 @@
   "sayfa/fonts/KaTeX_Size4-Regular.woff2": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
   "sayfa/fonts/KaTeX_Typewriter-Regular.woff2": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
   "sayfa/ikon.png": "85c0e2b465a11911fa5af8b9e023bda8bbd443cb7eb90f186d97978f9a038026",
-  "sayfa/index.html": "9a27945e4edce9582de69f2f3057fdf50a262cf06ac0a90cdbbce9c6f287305a",
+  "sayfa/index.html": "e0104c99773d61c5365f363a93b784971dbc931b6898469fa6a406e119dd45c4",
   "sayfa/katex.min.css": "505d5f829022bb7b4f24dfee0aa1141cd7bba67afe411d1240335f820960b5c3",
   "sayfa/katex.min.js": "dc84b296ec3e884de093158f760fd9d45b6c7abe58b5381557f4e138f46a58ae",
-  "sayfa/motor.js": "901cdfae2cc8cf9aa8ba56655d1fb38ffd2c656d2701ddc94f7da78c7c08cee3",
-  "sayfa/ozel.js": "05c1048f4c6a5f7ad1192365be59075e2610a95ad032f7833aea78169abfcd86",
+  "sayfa/motor.js": "4d8ef52623d4efde92b7a6cfc68fff63dcff3f362379d69dbe653d6d104d9b63",
+  "sayfa/ozel.js": "ac77f6f2f63255d9fe1a115906011f3ad1017376f9e3a60e1b6fe16b65d71dbe",
+  "sayfa/pdf/LICENSE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+  "sayfa/pdf/pdf.min.js": "978fd1b2d134a98e98966186a97777bebf87d8e770dadab1ece3687e21a5aa6c",
+  "sayfa/pdf/pdf.worker.min.js": "38cde5311957b86bc3669f93e7d2566de333a90055ed6635bef60d9bf00e96f2",
   "sayfa/qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
   "sayfa/tema.css": "5efa985f63642ba32ee9549fef27cd4e6142c25832a4be63992b968ddbab6813",
   "sayfa/uygulama.webmanifest": "af604be26ab98a6292b7822909a8349a46ecfeaee7f906fcd308a044160e0829",
+  "sayfa/yeni.js": "4f6fde2e717bae6194d642ddd680a6b1e49efe0adf768a32e0fbafb07daf241f",
   "ses.js": "06da04ea0058d9839f8a61c1cf181fe60161e5a131e4e2ecaa4d658380c0940f"
  }
 }

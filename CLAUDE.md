@@ -15,6 +15,7 @@ Electron ile yazılmış, Türkçe, sesli ve çizimli ders programı. Kullanıc�
 - `guncel/sayfa/index.html`: arayüz (doğrudan düzenle). `guncel/sayfa/motor.js`: sayfa ile program ya da telefon arasındaki bağlantı.
 - `guncel/sayfa/arac.js`: araçlar, puan/seri/görevler, arama, karşılama, ses seçimi (`window.SA` köprüsünü kullanır). `guncel/sayfa/tema.css`: görünüm.
 - `guncel/sayfa/ozel.js`: kişiselleştirme, olimpiyat çözücü, istatistik, desteler ve ek araçlar, tam yedek (`window.SAA` köprüsünü kullanır).
+- `guncel/sayfa/yeni.js`: Kaynağım (PDF/fotoğraf), iki sesli radyo, Öğrencin ol, Hata dedektifi, emin misin, Bilgi galaksisi. `guncel/sayfa/pdf/`: pdf.js 3.11.174 (Apache 2.0), yalnızca PDF açılınca yüklenir; `isEvalSupported:false` kalmalı.
 - `guncel/ingilizce.txt`: Türkçe cümlede İngilizce okunacak kelimeler.
 - `kaynak/main.js`: başlatıcı. Otomatik güncellenmez; değişirse yeni kurulum dosyası gerekir.
 - `kaynak/web.html`, `kaynak/donustur.py`: Claude'daki web sürümü ve ilk dönüştürme; günlük işte kullanılmaz.
