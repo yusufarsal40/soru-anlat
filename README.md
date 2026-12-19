@@ -5,6 +5,6 @@ Soru çözen ve konu anlatan, sesli ve çizimli ders programı (Windows, Mac; te
 - `guncel/`: Programın otomatik indirdiği güncel kod. **Elle değiştirme**, deponun adını da değiştirme; güncellemeler durur.
 - `kaynak/`: Başlatıcı ve kurulum dosyalarını üreten betikler.
 
-Yeni sürüm: `kod/` değiştirilir, `python3 yayinla.py 1.2.1 "Yenilik notu"` çalıştırılır ve bu depoya gönderilir.
+Yeni sürüm: `guncel/` ayrı bir dalda değiştirilir, `python3 kaynak/yayinla.py 1.2.1 "Yenilik notu"` çalıştırılır. Ayrıntılar: `CLAUDE.md`. İstekler: `istekler.md`.
 
 Ses: Piper (Fahrettin, Fettah, LJSpeech), sherpa-onnx, eSpeak NG. Matematik yazımı: KaTeX. Yazı tipleri: Figtree, Patrick Hand.
