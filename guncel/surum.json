@@ -1,16 +1,13 @@
 {
- "surum": "1.5.0",
+ "surum": "1.5.1",
  "taban": 1,
  "notlar": [
-  "Kişiselleştirme: renk, tahta, yazı tipi, kalem öğretmenin görünüşü, adı, tavrı ve ilgi alanların.",
-  "Olimpiyat çözücü: zor soruyu birkaç yoldan çözer, karşılaştırır, hesapları programla denetler. İstersen ayrı bir zor soru modeli seç.",
-  "Hareketli çizimler: kayan nokta ve teğet, dönen çember, giden cisim, dolan alan.",
-  "9 yeni araç: kart desteleri, istatistikler, Sen anlat, günün sorusu, alışkanlıklar, ders programı, not ortalaması, soru kronometresi ve olimpiyat.",
-  "Eski sohbetler, yarım deneme ve favori dersler saklanır. Yedek artık her şeyi içeriyor. Yazdırma ve PDF."
+  "Model aynı cümleleri tekrarlamaya takılırsa program artık fark edip durduruyor ve bir kez daha deniyor.",
+  "Olimpiyat çözücü önce soruyu doğru anladığını örnekle sınıyor; çözemezse yanlış cevap uydurmak yerine söylüyor."
  ],
  "dosyalar": {
   "bz2.js": "d65bcf600e30146a8c89e32e6f36d196a24a8311e0d5e1b11b1780321c947d16",
-  "calis.js": "d5c9407b6cc51383f6dc09ea4155ccf737d1b64c7d842ce243c35b1e2be53dbc",
+  "calis.js": "2f89c26dcf56e7c37e5735eba676224cbbddabdf913e34e7129bdf2ead7ee800",
   "cozucu.js": "5bbadff1763263f25eccc47b72875c3ddec907e1717f6b06abffb92f4430fa6c",
   "ingilizce.txt": "a6ea267982e181f22a84e7e8a616fe7536747d247377d555e5782b601d1e9808",
   "okunus.js": "300cc1155f28abad507441250f6322f4afafa7734c981ef54048dd796a899001",
@@ -46,11 +43,11 @@
   "sayfa/fonts/KaTeX_Size4-Regular.woff2": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
   "sayfa/fonts/KaTeX_Typewriter-Regular.woff2": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
   "sayfa/ikon.png": "85c0e2b465a11911fa5af8b9e023bda8bbd443cb7eb90f186d97978f9a038026",
-  "sayfa/index.html": "00e9e71364e09d18fc96e9906fd35ff4ca6863f275549d48a3030a012a74e84a",
+  "sayfa/index.html": "a213460c8c2622c5e5273b4e06712f738d2d1b53ad086a5b17a26b7c1ceb65e1",
   "sayfa/katex.min.css": "505d5f829022bb7b4f24dfee0aa1141cd7bba67afe411d1240335f820960b5c3",
   "sayfa/katex.min.js": "dc84b296ec3e884de093158f760fd9d45b6c7abe58b5381557f4e138f46a58ae",
   "sayfa/motor.js": "901cdfae2cc8cf9aa8ba56655d1fb38ffd2c656d2701ddc94f7da78c7c08cee3",
-  "sayfa/ozel.js": "9364f3ee4bf808ea7e0ba7d89217914253cccb2470dac2d30d2c3e591eb9ea79",
+  "sayfa/ozel.js": "05c1048f4c6a5f7ad1192365be59075e2610a95ad032f7833aea78169abfcd86",
   "sayfa/qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
   "sayfa/tema.css": "5efa985f63642ba32ee9549fef27cd4e6142c25832a4be63992b968ddbab6813",
   "sayfa/uygulama.webmanifest": "af604be26ab98a6292b7822909a8349a46ecfeaee7f906fcd308a044160e0829",
