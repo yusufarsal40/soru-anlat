@@ -23,11 +23,13 @@ ipcMain.handle('ayar',guvenli(async(e,a)=>{if(a.yeniKod)ayar.kod=crypto.randomBy
   if(typeof a.anahtar==='string'){if(!a.anahtar)ayar.anahtar='';else{if(!safeStorage.isEncryptionAvailable())throw{code:'kasa'};ayar.anahtar=safeStorage.encryptString(a.anahtar.trim()).toString('base64')}}yaz()}));
 ipcMain.handle('indir',isle(async(yolla,signal,x)=>{const ad=typeof x==='string'&&/^[\w.:\/-]{1,80}$/.test(x)?x:ayar.model;const r=await oll('/api/pull',{method:'POST',signal,body:JSON.stringify({model:ad,stream:true})});if(!r.ok)throw{code:'indirme'};
   let son=0;for await(const l of satir(r)){if(!l)continue;const j=JSON.parse(l);if(j.error)throw{code:'indirme',message:j.error};if(Date.now()-son>250||j.status==='success'){son=Date.now();yolla({durum:j.status,toplam:j.total||0,inen:j.completed||0})}}return{}}));
-const sorCalis=async(yolla,signal,x)=>{let t='',kesik=false,son=0;const ver=p=>{t+=p;if(Date.now()-son>200){son=Date.now();yolla(t)}};
+// Küçük modeller bazen aynı paragrafı sonsuza dek yazar. Döngünün başladığı yeri bulur, yoksa -1.
+function dongu(t){if(t.length<900)return -1;const k=t.slice(-4000),u=k.slice(-110);if(!/[\p{L}\d]/u.test(u))return -1;let n=0,i=-1;while((i=k.indexOf(u,i+1))>=0)n++;return n>=4?t.indexOf(u)+u.length:-1}
+const sorCalis=async(yolla,signal,x,tekrar=0)=>{const ic=new AbortController();signal.addEventListener('abort',()=>ic.abort());if(signal.aborted)ic.abort();const dis=signal;signal=ic.signal;let bak=0;let t='',kesik=false,son=0;const ver=p=>{t+=p;if(t.length-bak>300){bak=t.length;const d=dongu(t);if(d>=0){t=t.slice(0,d);ic.abort();throw{code:'dongu'}}}if(Date.now()-son>200){son=Date.now();yolla(t)}};
   const resim=(x.resimler||[]).map(b=>Buffer.from(b).toString('base64'));
   try{if(ayar.saglayici==='yerel'){
     const model=x.zor&&ayar.zorModel||ayar.model,melez=/^(qwen3\.[5-9]|gemma4|qwen4)/.test(model),dusunen=/thinking/.test(model)||melez&&x.zor;
-    const iste=dusun=>oll('/api/chat',{method:'POST',signal,body:JSON.stringify({model,stream:true,keep_alive:'15m',...(dusun===undefined?{}:{think:dusun}),messages:[{role:'user',content:x.metin,...(resim.length?{images:resim}:{})}],options:{num_ctx:dusunen||x.zor?24576:16384,num_predict:dusunen?16000:x.kisa?3000:12000,temperature:x.zor?.6:.3,repeat_penalty:1.05}})});
+    const iste=dusun=>oll('/api/chat',{method:'POST',signal,body:JSON.stringify({model,stream:true,keep_alive:'15m',...(dusun===undefined?{}:{think:dusun}),messages:[{role:'user',content:x.metin,...(resim.length?{images:resim}:{})}],options:{num_ctx:dusunen||x.zor?24576:16384,num_predict:dusunen?16000:x.kisa?3000:12000,temperature:(x.zor?.6:.3)+tekrar*.2,repeat_penalty:x.zor||tekrar?1.12:1.05,repeat_last_n:x.zor||tekrar?512:128}})});
     let r=await iste(melez?!!x.zor:undefined);if(r.status===400&&melez)r=await iste();
     if(r.status===404)throw{code:'model_yok'};if(!r.ok)throw{code:/memory/i.test(await r.text())?'bellek':'upstream_error'};
     for await(const l of satir(r)){if(!l)continue;const j=JSON.parse(l);if(j.error)throw{code:/memory/i.test(j.error)?'bellek':'upstream_error',message:j.error};if(j.message?.content)ver(j.message.content);else if(j.message?.thinking&&!t&&Date.now()-son>1500){son=Date.now();yolla('…')}if(j.done)kesik=j.done_reason==='length'}
@@ -35,7 +37,7 @@ const sorCalis=async(yolla,signal,x)=>{let t='',kesik=false,son=0;const ver=p=>{
     let r;try{r=await net.fetch(OPENAI,{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+k},body:JSON.stringify({model:ayar.oamodel,store:false,stream:true,...(x.zor?{reasoning:{effort:'high'}}:{}),input:[{role:'user',content:[{type:'input_text',text:x.metin},...resim.map(b=>({type:'input_image',image_url:'data:image/jpeg;base64,'+b}))]}]})})}catch(e){throw e?.name==='AbortError'?e:{code:'internet'}}
     if(!r.ok)throw{code:{401:'anahtar',404:'oamodel',429:'rate_limited'}[r.status]||'upstream_error'};
     for await(const l of satir(r)){if(!l.startsWith('data:'))continue;const s=l.slice(5).trim();if(s==='[DONE]')break;const j=JSON.parse(s);if(j.type==='response.output_text.delta')ver(j.delta);else if(j.type==='response.incomplete')kesik=true;else if(j.type==='response.refusal.delta')throw{code:'refused'};else if(j.type==='response.failed'||j.type==='error')throw{code:'upstream_error'}}}
-  }catch(e){if(t)yolla(t);throw e}
+  }catch(e){if(e?.code==='dongu'&&!tekrar&&!dis.aborted)return sorCalis(yolla,dis,x,1);if(t)yolla(t);throw e}
   if(!t.trim())throw{code:'empty_completion'};yolla(t);return{text:t,truncated:kesik}};
 ipcMain.handle('sor',isle(sorCalis));
 // --- otomatik güncelleme: GitHub'daki küçük kod dosyaları, sha256 ile doğrulanır ---
