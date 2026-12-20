@@ -1,23 +1,23 @@
 {
- "surum": "1.7.1",
+ "surum": "1.8.0",
  "taban": 1,
  "notlar": [
-  "Doğal ses: ekran kartı doluysa yer açar, bozuk dosyayı ve uyarıları doğru gösterir.",
-  "Kaynağım: taranmış PDF'de 30 sayfa sınırı kalktı, okunmayan sayfalar yazılır, sayfa numaraları dosyaya göre gösterilir.",
-  "Modeller: RAM azsa uyarır, zor soru modeli indirmesi durdurulabilir."
+  "Doğal sese iki mod geldi: Yüksek kalite (8 GB ekran kartı) ve Hafif donanım (4 GB kart ya da güçlü işlemci).",
+  "Doğal ses hızlandı ve yaklaşık 1,4 GB daha az ekran kartı belleği istiyor.",
+  "Bilgisayar yavaşsa ses önden hazırlanır, sonra kesilmeden çalar. Dinlediğin ders yeniden açılınca ses hazır olur."
  ],
  "dosyalar": {
   "bz2.js": "d65bcf600e30146a8c89e32e6f36d196a24a8311e0d5e1b11b1780321c947d16",
-  "calis.js": "1ad2202b9765a36734bedf3908c71d0695a1ab4a106673b7aa66fa3192a47ace",
+  "calis.js": "424d9f21045141b490049db60746b1bb546829a74ced33c18b06fc32e5bd007a",
   "cozucu.js": "5bbadff1763263f25eccc47b72875c3ddec907e1717f6b06abffb92f4430fa6c",
-  "dogal.js": "e1f457b87377cd48e483920a4bcd767b8764e9d909fb185fa4148659d1da92f9",
+  "dogal.js": "abf0eca90ce3eaaf1c0c4405abcd4ed6d984afa5fa8ec6160d4992c6248ed792",
   "dogal/dogal1.wav": "e94dc62e8ad9b00f1f82537ed463d09e1113f6bdcae46c5d62bbe5c9b70537fe",
   "dogal/dogal2.wav": "3fac335bf0ec9055449e306d6e8822e23f397fae0923e971b2a34b9b3e52ab2b",
   "dogal/dogal3.wav": "dfcd5371ae65c89db9354eba004f743bad6370faa71ad36696876596008d6387",
   "dogal/dogal4.wav": "0eeb9125c76ba05edcc65e7672740b1b5923c1f005ea4c44c6e7bffff3988fbb",
   "ingilizce.txt": "a6ea267982e181f22a84e7e8a616fe7536747d247377d555e5782b601d1e9808",
-  "okunus.js": "e5fce2c61f454da3b44ad3eb7ab6bdb44bd3f273f20b4047c1236f3088e88603",
-  "preload.js": "cefb07d966243ff16f0a99a6495bd37f0da027432a9131c09c514597a2f19860",
+  "okunus.js": "ac142a85677e618823a133e270982aa38958b323215f03121956d7464c88ec4c",
+  "preload.js": "f8f7bf793b9e50d528cab34580a865228eda05b76174dbec406b2577a5c1e8ce",
   "sayfa/arac.js": "0aeca81b467395b6d2cb09c22d7badcc39ab9ffa657304a86112ac87907c8e73",
   "sayfa/font.css": "ff41047e9d072f7d6da84163f02778fc2b3e03c9e42c2fb3e195ae2d31f072fa",
   "sayfa/font/figtree-latin-400-normal.woff2": "8f98dd642986f1fa39c45b89665a57372897c235b36028e0e4a136e43dc5f8ab",
@@ -49,10 +49,10 @@
   "sayfa/fonts/KaTeX_Size4-Regular.woff2": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
   "sayfa/fonts/KaTeX_Typewriter-Regular.woff2": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
   "sayfa/ikon.png": "85c0e2b465a11911fa5af8b9e023bda8bbd443cb7eb90f186d97978f9a038026",
-  "sayfa/index.html": "94e26ccb09cc99599c785b4ddd4d7ee512316d35184b0869072dd89ce3dd1ca4",
+  "sayfa/index.html": "c17254ffc067aefd3564f451b04374de3cab973410672342de5f008d2b06c9f8",
   "sayfa/katex.min.css": "505d5f829022bb7b4f24dfee0aa1141cd7bba67afe411d1240335f820960b5c3",
   "sayfa/katex.min.js": "dc84b296ec3e884de093158f760fd9d45b6c7abe58b5381557f4e138f46a58ae",
-  "sayfa/motor.js": "4d8ef52623d4efde92b7a6cfc68fff63dcff3f362379d69dbe653d6d104d9b63",
+  "sayfa/motor.js": "58e4733da9281ce5d72b42b6b2807cad5079a4a8d9074573444605b2889b075a",
   "sayfa/ozel.js": "ac77f6f2f63255d9fe1a115906011f3ad1017376f9e3a60e1b6fe16b65d71dbe",
   "sayfa/pdf/LICENSE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
   "sayfa/pdf/pdf.min.js": "978fd1b2d134a98e98966186a97777bebf87d8e770dadab1ece3687e21a5aa6c",
@@ -60,7 +60,7 @@
   "sayfa/qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
   "sayfa/tema.css": "5efa985f63642ba32ee9549fef27cd4e6142c25832a4be63992b968ddbab6813",
   "sayfa/uygulama.webmanifest": "af604be26ab98a6292b7822909a8349a46ecfeaee7f906fcd308a044160e0829",
-  "sayfa/yeni.js": "8c45088c0f52e2104d242f70786856cf7b93ac450c21930b372549c5b6650085",
+  "sayfa/yeni.js": "253273c2bf9d42ddeefe283793136f6eabc8ab45fe89f97ae5755debc45b4d0a",
   "ses.js": "06da04ea0058d9839f8a61c1cf181fe60161e5a131e4e2ecaa4d658380c0940f"
  }
 }
