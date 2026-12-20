@@ -15,3 +15,7 @@
 Hafif mod dil modeli: https://huggingface.co/coolthor/VoxCPM2-Q4_K_M-GGUF (Q4_K-protected, Apache 2.0).
 
 Motor değişirse yeni dosya adı (`-3`) ver, `guncel/dogal.js` içindeki adı, boyu ve özeti güncelle.
+
+## Gürültü giderme
+- `motor/dpdfnet2_48khz_hr.onnx`: DPDFNet2 48 kHz (Ceva, Apache 2.0, https://github.com/ceva-ip/DPDFNet), k2-fsa/sherpa-onnx yayınından. `guncel/temiz.js` programdaki sherpa-onnx ile çalıştırır, dozu 0,7.
+- `guncel/dogal/*.wav` örnekleri aynı modelle temizlendi, 65 Hz altı kesildi, -20 dB'ye eşitlendi. Örnekteki gürültü üretilen sese aynen geçer; yeni örnek eklenirse önce temizle. `dogal2` (Nazlı) bu yüzden yeniden üretildi.

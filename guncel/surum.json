@@ -2,19 +2,20 @@
  "surum": "1.8.0",
  "taban": 1,
  "notlar": [
+  "Doğal seste arkadan gelen uğultu giderildi, seslerin yüksekliği eşitlendi, Nazlı'nın sesi yenilendi.",
   "Doğal sese iki mod geldi: Yüksek kalite (8 GB ekran kartı) ve Hafif donanım (4 GB kart ya da güçlü işlemci).",
   "Doğal ses hızlandı ve yaklaşık 1,4 GB daha az ekran kartı belleği istiyor.",
-  "Bilgisayar yavaşsa ses önden hazırlanır, sonra kesilmeden çalar. Dinlediğin ders yeniden açılınca ses hazır olur."
+  "Bilgisayar yavaşsa ses önden hazırlanır, sonra kesilmeden çalar."
  ],
  "dosyalar": {
   "bz2.js": "d65bcf600e30146a8c89e32e6f36d196a24a8311e0d5e1b11b1780321c947d16",
-  "calis.js": "424d9f21045141b490049db60746b1bb546829a74ced33c18b06fc32e5bd007a",
+  "calis.js": "f0053b84537bcd60c2b27fc2c23961775450b650d907cf4840fef7cb2be9400b",
   "cozucu.js": "5bbadff1763263f25eccc47b72875c3ddec907e1717f6b06abffb92f4430fa6c",
-  "dogal.js": "abf0eca90ce3eaaf1c0c4405abcd4ed6d984afa5fa8ec6160d4992c6248ed792",
-  "dogal/dogal1.wav": "e94dc62e8ad9b00f1f82537ed463d09e1113f6bdcae46c5d62bbe5c9b70537fe",
-  "dogal/dogal2.wav": "3fac335bf0ec9055449e306d6e8822e23f397fae0923e971b2a34b9b3e52ab2b",
-  "dogal/dogal3.wav": "dfcd5371ae65c89db9354eba004f743bad6370faa71ad36696876596008d6387",
-  "dogal/dogal4.wav": "0eeb9125c76ba05edcc65e7672740b1b5923c1f005ea4c44c6e7bffff3988fbb",
+  "dogal.js": "5af320a92e6bc98f1e25ef25c553536776606f688f7746c25761d4691650a08b",
+  "dogal/dogal1.wav": "9466093ec452061eb3564b1dc4de6f55f9c16bb3e4e17ee8ca837c1764b2843d",
+  "dogal/dogal2.wav": "bcdf98b3fc934ae6d4603f7e27e88d36ea1302631f672fe2a0d81207ef13d2e5",
+  "dogal/dogal3.wav": "82d194050a8fac63a79823ca5e6d525610fb26318f4931b53ca66bdac01ed640",
+  "dogal/dogal4.wav": "e750b9fd2626b3007d96beafa208bdde91310a26d66cfe52829749a051cfc4eb",
   "ingilizce.txt": "a6ea267982e181f22a84e7e8a616fe7536747d247377d555e5782b601d1e9808",
   "okunus.js": "ac142a85677e618823a133e270982aa38958b323215f03121956d7464c88ec4c",
   "preload.js": "f8f7bf793b9e50d528cab34580a865228eda05b76174dbec406b2577a5c1e8ce",
@@ -61,6 +62,7 @@
   "sayfa/tema.css": "5efa985f63642ba32ee9549fef27cd4e6142c25832a4be63992b968ddbab6813",
   "sayfa/uygulama.webmanifest": "af604be26ab98a6292b7822909a8349a46ecfeaee7f906fcd308a044160e0829",
   "sayfa/yeni.js": "253273c2bf9d42ddeefe283793136f6eabc8ab45fe89f97ae5755debc45b4d0a",
-  "ses.js": "06da04ea0058d9839f8a61c1cf181fe60161e5a131e4e2ecaa4d658380c0940f"
+  "ses.js": "06da04ea0058d9839f8a61c1cf181fe60161e5a131e4e2ecaa4d658380c0940f",
+  "temiz.js": "ea303e25d0621e3a8cff753a3f700e60c14f4c455ba1cf5fc2c81851c33113e0"
  }
 }

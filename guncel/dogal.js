@@ -5,6 +5,7 @@ const {dogalMetin}=require('./okunus.js');
 const HF='https://huggingface.co/';
 const D_={
   exe:{ad:'dogal-2.exe',adr:'https://raw.githubusercontent.com/yusufarsal40/soru-anlat/main/motor/dogal-win-x64-2.exe.bz2',boy:10265370,oz:'102b38c45860a743ab40e0379819010eef0b004141dcfe265be23d084aa25989',bz:true},
+  temiz:{ad:'dpdfnet2_48khz_hr.onnx',adr:'https://raw.githubusercontent.com/yusufarsal40/soru-anlat/main/motor/dpdfnet2_48khz_hr.onnx',boy:10596848,oz:'0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928'},
   q8:{ad:'VoxCPM2-BaseLM-Q8_0.gguf',adr:HF+'DennisHuang648/VoxCPM2-GGUF/resolve/169f64d8b98bbaab1761e4ca3a83e6af653456cc/VoxCPM2-BaseLM-Q8_0.gguf',boy:1727309920,oz:'0113177abd11303503bf0b705e1613ec5f0a8508cc74a7dfd0f99312b962a962'},
   f16:{ad:'VoxCPM2-Acoustic-F16.gguf',adr:HF+'DennisHuang648/VoxCPM2-GGUF/resolve/169f64d8b98bbaab1761e4ca3a83e6af653456cc/VoxCPM2-Acoustic-F16.gguf',boy:1825096352,oz:'5bde898488ad635ff55d24da53543768fa33d5e5cdc538ce190e5ef831038e85'},
   q4:{ad:'VoxCPM2-BaseLM-Q4_K-protected.gguf',adr:HF+'coolthor/VoxCPM2-Q4_K_M-GGUF/resolve/81cf28c7f44484c5774008bac2d38e5d5f95d3c0/VoxCPM2-BaseLM-Q4_K-protected.gguf',boy:1049683680,oz:'86b880fc4999f2d80b3dcfb7d46e0c6c53df1d4bd23e30cc491ae2631de91fcb'}};
@@ -14,11 +15,11 @@ const KUCUK='Acoustic-Q8.gguf'; // f16 dosyasından bu bilgisayarda üretilir, a
 const MOD={
   yuksek:{lm:'q8',ses:D_.f16.ad,yer:4600,kart:7500,adim:'10',yavasAdim:'6/3',uzun:170},
   hafif:{lm:'q4',ses:KUCUK,yer:3000,kart:3500,adim:'6/3',yavasAdim:'6/3',uzun:110}};
-module.exports=({net,kok,acikMi,modAl,hizlar,hizYaz,bildir,yerAc,test})=>{
+module.exports=({net,kok,acikMi,modAl,hizlar,hizYaz,bildir,yerAc,uygKok,guvenliYer,test})=>{
   const D=path.join(kok,'dogal'),y=f=>path.join(D,f),uygun=process.platform==='win32'&&process.arch==='x64'||!!test,komut=test?.komut||[y(D_.exe.ad)],EK=test?.ek||[],mod=()=>modAl()==='hafif'?'hafif':'yuksek',M=()=>MOD[mod()],var_=f=>fs.existsSync(y(f));
-  const CPU=os.cpus().length,RAM=os.totalmem()/2**30,modelVar=(m=mod())=>test?.hazir||var_(D_[MOD[m].lm].ad)&&var_(MOD[m].ses),tamam=()=>modelVar()&&(test?.hazir||var_(D_.exe.ad));
+  const CPU=os.cpus().length,RAM=os.totalmem()/2**30,modelVar=(m=mod())=>test?.hazir||var_(D_[MOD[m].lm].ad)&&var_(MOD[m].ses),tamam=()=>modelVar()&&(test?.hazir||var_(D_.exe.ad)&&var_(D_.temiz.ad));
   // Seçili mod için inecek dosyalar
-  const eksik=(m=mod())=>[D_.exe,D_[MOD[m].lm],...(m==='hafif'&&var_(KUCUK)?[]:[D_.f16])].filter(f=>!var_(f.ad)),boyu=m=>eksik(m).reduce((a,f)=>a+f.boy,0);
+  const eksik=(m=mod())=>[D_.exe,D_.temiz,D_[MOD[m].lm],...(m==='hafif'&&var_(KUCUK)?[]:[D_.f16])].filter(f=>!var_(f.ad)),boyu=m=>eksik(m).reduce((a,f)=>a+f.boy,0);
   let d={durum:!uygun?'desteklenmiyor':tamam()?'hazir':'yok'},kes=null,TOP=0,kartB=null;
   const de=x=>{d=x;try{bildir()}catch{}return d};
   // --- indirme: yarıda kalırsa kaldığı yerden sürer, özeti tutmazsa silinir ---
@@ -55,7 +56,12 @@ module.exports=({net,kok,acikMi,modAl,hizlar,hizYaz,bildir,yerAc,test})=>{
   const hizKoy=o=>{const h=Math.round(10/o)/10,e=hizlar()[acikMod];if(!e||Math.abs(h-e)/e>.15){hizYaz(acikMod,h);try{bildir()}catch{}}};
   const bosKur=()=>{clearTimeout(bos);bos=setTimeout(kapat,4*60000);bos.unref?.()};
   const sirala=f=>{const s=kuyruk.then(()=>Date.now()<bekle?null:f()).catch(e=>{const n=e.message;if(n==='bilerek')return null;if(n==='bellek'||n==='model'||n==='kart'){bekle=Date.now()+(n==='bellek'?45000:36e5);uyar(n)}else{if(Date.now()>bekle)bekle=Date.now()+20000;uyar('hata')}return null});kuyruk=s;return s};
-  async function uret(metin,ses,dil,gecerli=()=>true){const T=dogalMetin(metin,dil,M().uzun);if(!T.length)return null;const a=path.join(ONB,crypto.createHash('sha1').update([mod(),ses,dil,metin].join('|')).digest('hex')+'.wav');try{const v=fs.readFileSync(a);fs.utimes(a,new Date(),new Date(),()=>{});return v}catch{}if(!gecerli())throw Error('bilerek');
+  // --- gürültü giderme: olmazsa ham ses çalar. Kütüphane Windows'ta Türkçe harfli yolu açamadığı için model gerekirse güvenli klasöre kopyalanır. ---
+  let tw=null,tn=0,tKotu=false;const tb=new Map();
+  function temizle(v,hz){return new Promise(ok=>{if(tKotu)return ok(v);try{if(!tw){let f=test?.temiz||y(D_.temiz.ad);if(!fs.existsSync(f))return ok(v);if(process.platform==='win32'&&/[^\x20-\x7e]/.test(f)){const g=path.join(guvenliYer,D_.temiz.ad);if(!fs.existsSync(g)||fs.statSync(g).size!==D_.temiz.boy){fs.mkdirSync(guvenliYer,{recursive:true});fs.copyFileSync(f,g)}f=g}
+      const w=tw=new Worker(path.join(__dirname,'temiz.js'),{workerData:{kok:uygKok,model:f}});const dus=()=>{if(tw===w)tw=null;tKotu=true;for(const b of tb.values())b(null);tb.clear()};w.on('error',dus);w.on('exit',dus);w.on('message',m=>{const b=tb.get(m.id);tb.delete(m.id);b?.(m.hata?null:Buffer.from(m.v))});w.unref()}
+      const id=++tn,z=setTimeout(()=>{tb.delete(id);ok(v)},30000);tb.set(id,r=>{clearTimeout(z);ok(r||v)});tw.postMessage({id,v,hz})}catch{tKotu=true;ok(v)}})}
+  async function uret(metin,ses,dil,gecerli=()=>true){const T=dogalMetin(metin,dil,M().uzun);if(!T.length)return null;const a=path.join(ONB,crypto.createHash('sha1').update(['2',mod(),ses,dil,metin].join('|')).digest('hex')+'.wav');try{const v=fs.readFileSync(a);fs.utimes(a,new Date(),new Date(),()=>{});return v}catch{}if(!gecerli())throw Error('bilerek');
     await hazirla(ses);clearTimeout(bos);const P=[];
     for(const t of T){let t0=Date.now(),r=await is(path.join(__dirname,'dogal',ses+'.wav'),11,t.metin),sn=r.v.length/2/r.hz;const hizi=t.metin.length/sn;
       // Çok kısa ya da çok uzun çıktıysa kelime atlamış ya da takılmıştır: bir kez başka tohumla dener.
@@ -64,17 +70,19 @@ module.exports=({net,kok,acikMi,modAl,hizlar,hizYaz,bildir,yerAc,test})=>{
     bosKur();const o=olcu.reduce((x,v)=>x+v,0)/olcu.length;if(olcu.length>2)hizKoy(o);uyar('');
     // Konuşmadan yavaş üretiyorsa önce ayrıntıyı azaltır, yetmezse on dakika hafif sese döner.
     if(olcu.length>=3&&o>.9&&!test?.yavasOlur){if(adim!==M().yavasAdim){adim=M().yavasAdim;olcu=[]}else if(o<2.4){}else{bekle=Date.now()+6e5;kapat();uyar('yavas')}}
-    const w=birlestir(P);sakla(a,w);return w}
+    return{P,a}}
+  // Temizleme sıranın dışında yapılır: o sırada kart sonraki cümleye başlar.
+  const bitir=async r=>{if(!r||!r.P)return r;const P=await Promise.all(r.P.map(async p=>({...p,v:await temizle(p.v,p.hz)}))),w=birlestir(P);sakla(r.a,w);return w};
   // Üretilen cümleler diskte kalır: ders yeniden dinlenirse kart hiç çalışmaz. En yeni 400 cümle tutulur.
   function sakla(a,w){try{fs.mkdirSync(ONB,{recursive:true});fs.writeFileSync(a,w);if(Math.random()<.1){const L=fs.readdirSync(ONB).map(f=>{const p=path.join(ONB,f);return[p,fs.statSync(p).mtimeMs]}).sort((x,z)=>z[1]-x[1]);for(const[p]of L.slice(400))fs.rmSync(p,{force:true})}}catch{}}
   return{durum:()=>({...d,durum:['hazir','yok'].includes(d.durum)?(tamam()?'hazir':'yok'):d.durum,acik:!!acikMi(),uyari,calisiyor:!!m,boy:TOP,mod:mod(),hiz:hizlar()[mod()],inecek:{yuksek:boyu('yuksek'),hafif:boyu('hafif')}}),kapat,
     // Motor yenilendiğinde yalnızca küçük dosya kendiliğinden iner.
-    baslat(){if(uygun&&!test&&acikMi()&&modelVar()&&!var_(D_.exe.ad))indir()},
+    baslat(){if(uygun&&!test&&acikMi()&&modelVar()&&!tamam())indir()},
     modDegis(){kapat();bekle=0;uyar('');d={durum:tamam()?'hazir':'yok'}},
     hazir:()=>tamam()&&!!acikMi(),
     onYukle(){if(tamam()&&acikMi()&&!m)sirala(()=>hazirla('dogal1'))},
     // Kartta ikisine birden yer yoksa yapay zekâ çalışmadan önce ses modeli çekilir.
     yerVer(){if(dar)kapat()},
     // null: doğal ses şu an kullanılamıyor, çağıran hafif sese geçsin.
-    ses:(metin,ses,dil,gecerli)=>{if(!tamam()||['iniyor','denetleniyor','hazirlaniyor'].includes(d.durum)||!acikMi()||Date.now()<bekle)return Promise.resolve(null);return sirala(()=>uret(metin,ses,dil,gecerli))},
+    ses:(metin,ses,dil,gecerli)=>{if(!tamam()||['iniyor','denetleniyor','hazirlaniyor'].includes(d.durum)||!acikMi()||Date.now()<bekle)return Promise.resolve(null);return sirala(()=>uret(metin,ses,dil,gecerli)).then(bitir)},
     async islem(i){if(i==='indir'){indir();return d}if(i==='dur')kes?.abort();if(i==='sil'){kes?.abort();kapat();await new Promise(r=>setTimeout(r,400));for(const x of[D,ONB])fs.rmSync(x,{recursive:true,force:true,maxRetries:5,retryDelay:300});de({durum:'yok'})}if(i==='yeniden'){bekle=0;uyar('')}return d}}};
