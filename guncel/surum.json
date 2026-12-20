@@ -6,12 +6,13 @@
   "28 araç 12 karta indi; benzer araçlar sekmelerle birleşti. Kayıtların yerinde duruyor.",
   "Olimpiyat çözücüde program, sayılabilen sorularda bütün ihtimalleri kendisi de deneyip sonucu karşılaştırıyor.",
   "Ders sonundaki testler artık aynı soruyu tekrarlamıyor, doğru şık ayrıca denetleniyor.",
+  "Ders hazırlanırken çıkan yersiz 'model tekrara takıldı' hatası giderildi; tekrar eden cümleler ders başlamadan ayıklanıyor.",
   "Dersin cevabı ilk çözümle uyuşmazsa soru üçüncü kez çözülüyor.",
   "Doğal sese Yüksek kalite ve Hafif donanım modu geldi, uğultu giderildi."
  ],
  "dosyalar": {
   "bz2.js": "d65bcf600e30146a8c89e32e6f36d196a24a8311e0d5e1b11b1780321c947d16",
-  "calis.js": "96f4abf0f5f954150ef21898e36fa398486521b2a59938fbbea268228528c920",
+  "calis.js": "88248a50f62faa350022e3fd5ec6416247910c51baea1b9ff2d5bf03ffd9a962",
   "cozucu.js": "5bbadff1763263f25eccc47b72875c3ddec907e1717f6b06abffb92f4430fa6c",
   "dogal.js": "5af320a92e6bc98f1e25ef25c553536776606f688f7746c25761d4691650a08b",
   "dogal/dogal1.wav": "9466093ec452061eb3564b1dc4de6f55f9c16bb3e4e17ee8ca837c1764b2843d",
@@ -53,7 +54,7 @@
   "sayfa/fonts/KaTeX_Size4-Regular.woff2": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
   "sayfa/fonts/KaTeX_Typewriter-Regular.woff2": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
   "sayfa/ikon.png": "85c0e2b465a11911fa5af8b9e023bda8bbd443cb7eb90f186d97978f9a038026",
-  "sayfa/index.html": "1ba7cbd6183359709073833ce6ce439a99d7711acb31b6e3d55292884ef75b4f",
+  "sayfa/index.html": "d5667f020549c4a4c3af453986a0e2617d0883c8db584b2f70b8a0c9e7cddd10",
   "sayfa/katex.min.css": "505d5f829022bb7b4f24dfee0aa1141cd7bba67afe411d1240335f820960b5c3",
   "sayfa/katex.min.js": "dc84b296ec3e884de093158f760fd9d45b6c7abe58b5381557f4e138f46a58ae",
   "sayfa/motor.js": "6921ebdf7445c43e6e7505f1fef59e5c7c3e259d2fd6badc28e7d6e9efe8c87e",

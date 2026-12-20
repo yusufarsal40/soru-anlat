@@ -26,7 +26,12 @@ ipcMain.handle('ayar',guvenli(async(e,a)=>{if(a.yeniKod)ayar.kod=crypto.randomBy
 ipcMain.handle('indir',isle(async(yolla,signal,x)=>{const ad=typeof x==='string'&&/^[\w.:\/-]{1,80}$/.test(x)?x:ayar.model;const r=await oll('/api/pull',{method:'POST',signal,body:JSON.stringify({model:ad,stream:true})});if(!r.ok)throw{code:'indirme'};
   let son=0;for await(const l of satir(r)){if(!l)continue;const j=JSON.parse(l);if(j.error)throw{code:'indirme',message:j.error};if(Date.now()-son>250||j.status==='success'){son=Date.now();yolla({durum:j.status,toplam:j.total||0,inen:j.completed||0})}}return{}}));
 // Küçük modeller bazen aynı paragrafı sonsuza dek yazar. Döngünün başladığı yeri bulur, yoksa -1.
-function dongu(t){if(t.length<900)return -1;const k=t.slice(-4000),u=k.slice(-110);if(!/[\p{L}\d]/u.test(u))return -1;let n=0,i=-1;while((i=k.indexOf(u,i+1))>=0)n++;return n>=4?t.indexOf(u)+u.length:-1}
+// Gerçek döngü: aynı parça art arda en az 4 kez gelir. Ders satırlarında her adım soruyu alıntılayıp aynı çizimi yineleyebilir; bunlar sayılmaz.
+function dongu(t){if(t.length<900)return -1;const k=t.slice(-4000),u=k.slice(-110);if(!/[\p{L}\d]/u.test(u))return -1;
+  const d=k.length-110-k.lastIndexOf(u,k.length-111);if(d>0&&d*4<=k.length){const p=k.slice(-d);if(k.slice(-4*d)===p.repeat(4))return t.length-3*d}
+  const ders=t.includes('{"t":"'),say=(k,u)=>{let n=0,i=-1;while((i=k.indexOf(u,i+1))>=0)n++;return n};
+  if(!ders)return say(k,u)>=4?t.indexOf(u)+u.length:-1;
+  const c=t.slice(-12000).replace(/^\{"t":"(?:test|kart)"[^\n]*\n?/gm,'').replace(/"(?:soruda":\[|cizim":\{)[^\n]*?(?=\}\n|$)/gm,'').slice(-4000),v=c.slice(-110);return c.length>=900&&/[\p{L}\d]/u.test(v)&&say(c,v)>=4?(t.indexOf(v)>=0?t.indexOf(v)+v.length:t.length):-1}
 let calisan=0;const sorCalis=async(yolla,signal,x)=>{const yerel=ayar.saglayici==='yerel';if(yerel){if(x.zor)dogal.kapat();else dogal.yerVer()}calisan++;try{return await sorIc(yolla,signal,x)}finally{calisan--;if(!x.kisa&&!x.zor&&!signal.aborted&&!calisan)dogal.onYukle()}};
 // Doğal ses için ekran kartında yer açar: boşta duran yapay zekâ modelini bellekten indirir.
 const yerAc=async()=>{if(calisan||ayar.saglayici!=='yerel')return false;try{const ps=async()=>((await(await net.fetch(OLLAMA+'/api/ps',{signal:AbortSignal.timeout(3000)})).json()).models||[]).map(m=>String(m.name)).filter(n=>n===ayar.model||n===ayar.zorModel);const L=await ps();if(!L.length||calisan)return false;for(const model of L)await net.fetch(OLLAMA+'/api/generate',{method:'POST',signal:AbortSignal.timeout(8000),body:JSON.stringify({model,keep_alive:0})}).then(r=>r.text());
