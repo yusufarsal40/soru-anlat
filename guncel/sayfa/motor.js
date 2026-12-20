@@ -9,7 +9,7 @@ if(!window.pencere){ // telefon: bilgisayardaki programa bağlan
 {
 const sonuc=(r,t)=>{if(r?.hata)throw{code:r.hata,message:r.mesaj,text:t||undefined};return r};
 const sample=Object.assign(async(metin,o={})=>{const resimler=await Promise.all((o.images||[]).map(async b=>new Uint8Array(await b.arrayBuffer())));let t='';
-  const d=await pencere.durum();const is=pencere.sor({metin:/:4b/.test(d.model)&&d.saglayici==='yerel'?metin.replace(/- Adımların çoğunda çizim olsun.*\n/,'').replace(/ÇİZİM: \{"eksen"[\s\S]*?üst üste binmesin\./,'cizim alanını her zaman null yap.'):metin,resimler,kisa:!!o.kisa,zor:!!o.zor},x=>{if(x[0]==='…'){o.onDusun?.(+x.slice(1)||0);return}t=x;o.onText?.({text:x})});
+  const d=await pencere.durum();const is=pencere.sor({metin:/:4b/.test(d.model)&&d.saglayici==='yerel'?metin.replace(/- Adımların çoğunda çizim olsun.*\n/,'').replace(/ÇİZİM: \{"eksen"[\s\S]*?üst üste binmesin\./,'cizim alanını her zaman null yap.'):metin,resimler,kisa:o.kisa==='az'?'az':!!o.kisa,zor:!!o.zor},x=>{if(x[0]==='…'){o.onDusun?.(+x.slice(1)||0);return}t=x;o.onText?.({text:x})});
   const kes=()=>pencere.iptal(is.id);if(o.signal?.aborted)kes();o.signal?.addEventListener('abort',kes);return sonuc(await is.bitti,t)},{limits:async()=>({images:true})});
 const L=new Set(),S=new Set();let no=0,ses=null,bekleyen=false,hiz=1,bitir=null,dur=false;
 // Tek ses öğesi: iPhone yalnızca dokunuşla açılmış öğeyi sonradan çalmaya izin verir.
