@@ -5,6 +5,7 @@
 #include "voxcpm2_runtime.h"
 #include "ggml-backend.h"
 #include "log.h"
+#include "kucult.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -36,6 +37,10 @@ int main(int c, char ** v) {
     common_log_pause(common_log_main());
     llama_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
     ggml_backend_load_all();
+    if (!strcmp(v[1], "--kucult") && c > 5) {  // --kucult giriş çıkış tür dit-türü
+        auto tur = [](const char * x) { return !strcmp(x, "q4") ? GGML_TYPE_Q4_K : !strcmp(x, "q5") ? GGML_TYPE_Q5_K : !strcmp(x, "q40") ? GGML_TYPE_Q4_0 : GGML_TYPE_Q8_0; };
+        const int k = kucult(v[2], v[3], tur(v[4]), tur(v[5]), c > 6); printf(k ? "YOK kucult %d\n" : "TAMAM %d\n", k); fflush(stdout); std::_Exit(k);
+    }
     if (!strcmp(v[1], "--bak")) {  // yalnızca ekran kartına bakar
         ggml_backend_dev_t d = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_GPU);
         if (!d) printf("YOK kart\n");
@@ -52,7 +57,7 @@ int main(int c, char ** v) {
     }
     VoxCPM2Runtime r;
     if (!r.init(v[1], v[2], cpu ? 0 : -1, !cpu)) { printf("YOK model %s\n", r.last_error().c_str()); fflush(stdout); std::_Exit(5); }
-    r.set_n_threads(std::clamp((int) std::thread::hardware_concurrency() / 2, 1, 8));
+    r.set_n_threads(std::clamp((int) std::thread::hardware_concurrency() / (cpu ? 1 : 2), 1, 8));
     printf("HAZIR %s\n", ad.c_str()); fflush(stdout);
     std::map<std::string, std::pair<std::vector<float>, int>> R;
     std::string s;
@@ -64,6 +69,7 @@ int main(int c, char ** v) {
         const std::string m = s.substr(a);
         if (p[1] == "?") { printf("BOL"); for (int32_t t : r.tokenize_text(m)) printf(" %d", t); printf("\n"); fflush(stdout); continue; }
         VoxCPM2GenerateParams q; q.seed = (uint32_t) strtoul(p[2].c_str(), nullptr, 10); q.inference_timesteps = std::clamp(atoi(p[3].c_str()), 4, 20);
+        if (const char * e = strchr(p[3].c_str(), '/')) q.rehber_adim = atoi(e + 1);
         q.max_steps = std::min(400, 24 + (int) (m.size() * 0.9));
         std::vector<float> w; std::string h;
         try {
@@ -75,6 +81,7 @@ int main(int c, char ** v) {
             }
             if (w.empty() && h.empty()) h = r.last_error();
         } catch (const std::exception & e) { h = e.what(); }
+        if (getenv("DOGAL_SURE")) fprintf(stderr, "SURE toplam-dit %.2f lm %.2f res %.2f\n", r.sure_dit, r.sure_lm, r.sure_res), r.sure_dit = r.sure_lm = r.sure_res = 0;
         if (w.empty()) { std::replace(h.begin(), h.end(), '\n', ' '); printf("HATA %s %s\n", p[0].c_str(), h.c_str()); fflush(stdout); continue; }
         std::vector<int16_t> o(w.size());
         for (size_t i = 0; i < w.size(); i++) o[i] = (int16_t) (std::clamp(w[i], -1.f, 1.f) * 32767);

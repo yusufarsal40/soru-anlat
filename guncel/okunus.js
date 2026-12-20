@@ -37,6 +37,8 @@ function parcala(metin,dil){metin=String(metin).replace(/\*\*|`|#+ /g,'');const 
     A.forEach(([d,m],i)=>ekle(d,m,i===A.length-1?ara(c):.04))}
   return P}
 // Doğal ses cümleyi bütün okur: dil parçaları yeniden birleşir, kısa cümleler bir araya gelir.
-function dogalMetin(metin,dil){const C=[];let y=true;for(const p of parcala(metin,dil)){if(y)C.push({metin:p.metin,son:p.son});else{const s=C.at(-1);s.metin+=(/^[,.;:!?]/.test(p.metin)?'':' ')+p.metin;s.son=p.son}y=p.son>=.3}
-  const T=[];for(const c of C){if(!/[.!?…,;:]$/.test(c.metin))c.metin+='.';const s=T.at(-1);if(s&&s.metin.length+c.metin.length<170){s.metin+=' '+c.metin;s.son=c.son}else T.push({...c})}return T.map(t=>({metin:t.metin,son:Math.min(t.son,.3)}))}
+function dogalMetin(metin,dil,uzun=170){const C=[];let y=true;for(const p of parcala(metin,dil)){if(y)C.push({metin:p.metin,son:p.son});else{const s=C.at(-1);s.metin+=(/^[,.;:!?]/.test(p.metin)?'':' ')+p.metin;s.son=p.son}y=p.son>=.3}
+  // Çok uzun cümle virgülden ya da boşluktan bölünür; uzun parça ekran kartında çok yer tutar.
+  const K=[];for(const c of C){let m=c.metin;while(m.length>uzun*1.6){const p=m.slice(0,uzun*1.3|0);let i=Math.max(p.lastIndexOf(', '),p.lastIndexOf('; '),p.lastIndexOf(': '));if(i<uzun*.4)i=p.lastIndexOf(' ');if(i<20)break;K.push({metin:m.slice(0,i+1).trim(),son:.08});m=m.slice(i+1).trim()}K.push({...c,metin:m})}
+  const T=[];for(const c of K){if(!/[.!?…,;:]$/.test(c.metin))c.metin+='.';const s=T.at(-1);if(s&&s.metin.length+c.metin.length<uzun){s.metin+=' '+c.metin;s.son=c.son}else T.push({...c})}return T.map(t=>({metin:t.metin,son:Math.min(t.son,.3)}))}
 module.exports={dogalMetin,parcala,turkce,enMi:ingMi};

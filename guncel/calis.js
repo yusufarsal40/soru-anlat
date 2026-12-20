@@ -5,7 +5,7 @@ const YENI=(d=>process.platform==='win32'&&/[^\x20-\x7e]/.test(d)&&process.env.P
 const OLLAMA=process.env.SORU_OLLAMA||'http://127.0.0.1:11434',OPENAI='https://api.openai.com/v1/responses';
 const SESLER=app.isPackaged?path.join(process.resourcesPath,'sesler'):path.join(O.kok,'sesler');
 const LINK={ollama:'https://ollama.com/download',openai:'https://platform.openai.com/api-keys'};
-const gb=os.totalmem()/2**30;let ayar={saglayici:'yerel',model:gb>=15?'qwen3-vl:8b-instruct':'qwen3-vl:4b-instruct',oamodel:'gpt-6.1-terra',zorModel:'',anahtar:'',telefon:false,kod:'',dogal:false},win;
+const gb=os.totalmem()/2**30;let ayar={saglayici:'yerel',model:gb>=15?'qwen3-vl:8b-instruct':'qwen3-vl:4b-instruct',oamodel:'gpt-6.1-terra',zorModel:'',anahtar:'',telefon:false,kod:'',dogal:false,dogalMod:'yuksek',dogalHiz:{}},win;
 const dosya=()=>path.join(app.getPath('userData'),'ayar.json');const yaz=()=>fs.writeFileSync(dosya(),JSON.stringify(ayar));
 const anahtar=()=>{try{return ayar.anahtar?safeStorage.decryptString(Buffer.from(ayar.anahtar,'base64')):''}catch{return''}};
 const isler=new Map();
@@ -26,7 +26,12 @@ ipcMain.handle('ayar',guvenli(async(e,a)=>{if(a.yeniKod)ayar.kod=crypto.randomBy
 ipcMain.handle('indir',isle(async(yolla,signal,x)=>{const ad=typeof x==='string'&&/^[\w.:\/-]{1,80}$/.test(x)?x:ayar.model;const r=await oll('/api/pull',{method:'POST',signal,body:JSON.stringify({model:ad,stream:true})});if(!r.ok)throw{code:'indirme'};
   let son=0;for await(const l of satir(r)){if(!l)continue;const j=JSON.parse(l);if(j.error)throw{code:'indirme',message:j.error};if(Date.now()-son>250||j.status==='success'){son=Date.now();yolla({durum:j.status,toplam:j.total||0,inen:j.completed||0})}}return{}}));
 // Küçük modeller bazen aynı paragrafı sonsuza dek yazar. Döngünün başladığı yeri bulur, yoksa -1.
-function dongu(t){if(t.length<900)return -1;const k=t.slice(-4000),u=k.slice(-110);if(!/[\p{L}\d]/u.test(u))return -1;let n=0,i=-1;while((i=k.indexOf(u,i+1))>=0)n++;return n>=4?t.indexOf(u)+u.length:-1}
+// Gerçek döngü: aynı parça art arda en az 4 kez gelir. Ders satırlarında her adım soruyu alıntılayıp aynı çizimi yineleyebilir; bunlar sayılmaz.
+function dongu(t){if(t.length<900)return -1;const k=t.slice(-4000),u=k.slice(-110);if(!/[\p{L}\d]/u.test(u))return -1;
+  const d=k.length-110-k.lastIndexOf(u,k.length-111);if(d>0&&d*4<=k.length){const p=k.slice(-d);if(k.slice(-4*d)===p.repeat(4))return t.length-3*d}
+  const ders=t.includes('{"t":"'),say=(k,u)=>{let n=0,i=-1;while((i=k.indexOf(u,i+1))>=0)n++;return n};
+  if(!ders)return say(k,u)>=4?t.indexOf(u)+u.length:-1;
+  const c=t.slice(-12000).replace(/^\{"t":"(?:test|kart)"[^\n]*\n?/gm,'').replace(/"(?:soruda":\[|cizim":\{)[^\n]*?(?=\}\n|$)/gm,'').slice(-4000),v=c.slice(-110);return c.length>=900&&/[\p{L}\d]/u.test(v)&&say(c,v)>=4?(t.indexOf(v)>=0?t.indexOf(v)+v.length:t.length):-1}
 let calisan=0;const sorCalis=async(yolla,signal,x)=>{const yerel=ayar.saglayici==='yerel';if(yerel){if(x.zor)dogal.kapat();else dogal.yerVer()}calisan++;try{return await sorIc(yolla,signal,x)}finally{calisan--;if(!x.kisa&&!x.zor&&!signal.aborted&&!calisan)dogal.onYukle()}};
 // Doğal ses için ekran kartında yer açar: boşta duran yapay zekâ modelini bellekten indirir.
 const yerAc=async()=>{if(calisan||ayar.saglayici!=='yerel')return false;try{const ps=async()=>((await(await net.fetch(OLLAMA+'/api/ps',{signal:AbortSignal.timeout(3000)})).json()).models||[]).map(m=>String(m.name)).filter(n=>n===ayar.model||n===ayar.zorModel);const L=await ps();if(!L.length||calisan)return false;for(const model of L)await net.fetch(OLLAMA+'/api/generate',{method:'POST',signal:AbortSignal.timeout(8000),body:JSON.stringify({model,keep_alive:0})}).then(r=>r.text());
@@ -35,7 +40,7 @@ const sorIc=async(yolla,signal,x,tekrar=0)=>{const ic=new AbortController();sign
   const resim=(x.resimler||[]).map(b=>Buffer.from(b).toString('base64'));
   try{if(ayar.saglayici==='yerel'){
     const model=x.zor&&ayar.zorModel||ayar.model,melez=/^(qwen3\.[5-9]|gemma4|qwen4)/.test(model),dusunen=/thinking/.test(model)||melez&&x.zor;
-    const iste=dusun=>oll('/api/chat',{method:'POST',signal,body:JSON.stringify({model,stream:true,keep_alive:'15m',...(dusun===undefined?{}:{think:dusun}),messages:[{role:'user',content:x.metin,...(resim.length?{images:resim}:{})}],options:{num_ctx:dusunen||x.zor?(gb>=44?32768:24576):16384,num_predict:dusunen?(gb>=44?22000:17000):x.kisa?3000:12000,temperature:(x.zor?.6:.3)+tekrar*.2,repeat_penalty:x.zor||tekrar?1.12:1.05,repeat_last_n:x.zor||tekrar?512:128}})});
+    const iste=dusun=>oll('/api/chat',{method:'POST',signal,body:JSON.stringify({model,stream:true,keep_alive:'15m',...(dusun===undefined?{}:{think:dusun}),messages:[{role:'user',content:x.metin,...(resim.length?{images:resim}:{})}],options:{num_ctx:dusunen||x.zor?(gb>=44?32768:24576):16384,num_predict:dusunen?(gb>=44?22000:17000):x.kisa==='az'?500:x.kisa?3000:12000,temperature:(x.zor?.6:.3)+tekrar*.2,repeat_penalty:x.zor||tekrar?1.12:1.05,repeat_last_n:x.zor||tekrar?512:128}})});
     let r=await iste(melez?!!x.zor:undefined);if(r.status===400&&melez)r=await iste();
     if(r.status===404)throw{code:'model_yok'};if(!r.ok)throw{code:/memory/i.test(await r.text())?'bellek':'upstream_error'};
     for await(const l of satir(r)){if(!l)continue;const j=JSON.parse(l);if(j.error)throw{code:/memory/i.test(j.error)?'bellek':'upstream_error',message:j.error};if(j.message?.content)ver(j.message.content);else if(j.message?.thinking&&!t){dus+=j.message.thinking.length;if(Date.now()-son>1200){son=Date.now();yolla('…'+dus)}}if(j.done)kesik=j.done_reason==='length'}
@@ -62,14 +67,15 @@ ipcMain.handle('guncelle',guvenli(guncelle));ipcMain.handle('yeniden',guvenli(()
 let isci=null,bek=new Map(),sn=0;
 // Doğal ses (isteğe bağlı, ekran kartında). Kullanılamadığında aynı cinsten hafif ses çalar.
 const test=!app.isPackaged&&process.env.SORU_DOGAL?JSON.parse(process.env.SORU_DOGAL):null;
-const dogal=require('./dogal.js')({net,kok:app.getPath('userData'),acikMi:()=>ayar.dogal,bildir:()=>win?.webContents.send('guncelleme',gunc),yerAc,test});app.on('before-quit',()=>dogal.kapat());
-ipcMain.handle('dogal',guvenli(async(e,i)=>{if(i==='ac'||i==='kapat'||i==='indir'){ayar.dogal=i!=='kapat';yaz();if(i==='kapat')dogal.kapat()}if(i==='ac')await dogal.islem('yeniden');if(['indir','dur','sil'].includes(i))await dogal.islem(i);return dogal.durum()}));
+const dogal=require('./dogal.js')({net,kok:app.getPath('userData'),acikMi:()=>ayar.dogal,modAl:m=>{if(m){ayar.dogalMod=m;yaz()}return ayar.dogalMod},hizlar:()=>ayar.dogalHiz||{},hizYaz:(m,h)=>{ayar.dogalHiz={...ayar.dogalHiz,[m]:h};yaz()},bildir:()=>win?.webContents.send('guncelleme',gunc),yerAc,uygKok:O.kok,guvenliYer:path.dirname(YENI),test});app.on('before-quit',()=>dogal.kapat());
+ipcMain.handle('dogal',guvenli(async(e,i)=>{if(i==='yuksek'||i==='hafif'){if(ayar.dogalMod!==i&&!['iniyor','denetleniyor','hazirlaniyor'].includes(dogal.durum().durum)){ayar.dogalMod=i;yaz();dogal.modDegis()}return dogal.durum()}if(i==='ac'||i==='kapat'||i==='indir'){ayar.dogal=i!=='kapat';yaz();if(i==='kapat')dogal.kapat()}if(i==='ac')await dogal.islem('yeniden');if(['indir','dur','sil'].includes(i))await dogal.islem(i);return dogal.durum()}));
 const HAFIF={dogal1:'kadin1',dogal2:'kadin5',dogal3:'erkek1',dogal4:'erkek2'};
-const sesUret=async(metin,ses,dil)=>{if(HAFIF[ses]){const w=await dogal.ses(String(metin).slice(0,2000),ses,dil==='en'?'en':undefined);if(w)return w;ses=HAFIF[ses]}return hafifSes(metin,ses,dil)};
+const sesUret=async(metin,ses,dil,gecerli=()=>true)=>{if(HAFIF[ses]){const w=await dogal.ses(String(metin).slice(0,2000),ses,dil==='en'?'en':undefined,gecerli);if(!gecerli())throw{code:'cancelled'};if(w)return w;ses=HAFIF[ses]}return hafifSes(metin,ses,dil)};
 const hafifSes=(metin,ses,dil)=>new Promise((ok,red)=>{if(!/^[a-z]+\d?$/.test(String(ses)))return red({code:'ses'});
   if(!isci){isci=new Worker(path.join(__dirname,'ses.js'),{workerData:{sesler:SESLER,kok:O.kok,yeni:YENI}});const dus=h=>{for(const b of bek.values())b.red({code:'ses',message:String(h)});bek.clear();isci=null};isci.on('error',dus);isci.on('exit',dus);isci.on('message',m=>{const b=bek.get(m.id);bek.delete(m.id);if('yeni'in m)sesHata=m.yeniHata||'';if(b)m.hata?b.red({code:'ses',message:m.hata}):b.ok(m.veri)})}
   const id=++sn;bek.set(id,{ok,red});isci.postMessage({id,metin:String(metin).slice(0,2000),ses,dil:dil==='en'?'en':undefined})});
-ipcMain.handle('ses',guvenli((e,m,s,d)=>sesUret(m,s,d)));
+// Sayfa başka bir şey çalmaya geçince sırada bekleyen eski cümleler atlanır.
+let sesTur=0;ipcMain.handle('sesIptal',guvenli(()=>{sesTur++}));ipcMain.handle('ses',guvenli((e,m,s,d)=>{const t=sesTur;return sesUret(m,s,d,()=>t===sesTur)}));
 // --- yeni doğal sesler: bir kez indirilir (129 MB), özeti doğrulanır ---
 const SES_ADR=(!app.isPackaged&&process.env.SORU_SES)||'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2',SES_OZET='82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427';
 async function sesIndir(){if(['iniyor','aciliyor','hazir'].includes(sesD.durum))return sesD;const a=YENI+'.indir';fs.mkdirSync(path.dirname(a),{recursive:true});sesD={durum:'iniyor',oran:0};const bildir=()=>{try{win?.webContents.send('guncelleme',gunc)}catch{}};
@@ -95,10 +101,10 @@ async function istek(q,r){
   if(q.method==='POST'&&ne.startsWith('api/')){
     if(!/^application\/json/.test(q.headers['content-type']||'')){r.writeHead(415);return r.end()}
     const is=ne.slice(4);
-    if(is==='durum'){const d=await durum();r.setHeader('Content-Type','application/json');return r.end(JSON.stringify({uzak:true,saglayici:d.saglayici,model:d.model,anahtarVar:d.anahtarVar,ollama:d.ollama,modelVar:d.modelVar,sesD:d.sesD,sesHata:d.sesHata,dogal:{durum:d.dogal.durum,acik:d.dogal.acik}}))}
-    if(is==='ses'){try{const b=await govde(q,2e4),v=await sesUret(b.metin,b.ses,b.dil);r.setHeader('Content-Type','audio/wav');return r.end(Buffer.from(v))}catch(e){r.writeHead(500,{'Content-Type':'application/json'});return r.end(JSON.stringify(hataYap(e)))}}
+    if(is==='durum'){const d=await durum();r.setHeader('Content-Type','application/json');return r.end(JSON.stringify({uzak:true,saglayici:d.saglayici,model:d.model,anahtarVar:d.anahtarVar,ollama:d.ollama,modelVar:d.modelVar,sesD:d.sesD,sesHata:d.sesHata,dogal:{durum:d.dogal.durum,acik:d.dogal.acik,hiz:d.dogal.hiz,uyari:d.dogal.uyari}}))}
+    if(is==='ses'){try{let acik=true;r.on('close',()=>acik=false);const b=await govde(q,2e4),v=await sesUret(b.metin,b.ses,b.dil,()=>acik);r.setHeader('Content-Type','audio/wav');return r.end(Buffer.from(v))}catch(e){r.writeHead(500,{'Content-Type':'application/json'});return r.end(JSON.stringify(hataYap(e)))}}
     if(is==='sor'){r.setHeader('Content-Type','application/x-ndjson');const c=new AbortController();r.on('close',()=>c.abort());const uyku=powerSaveBlocker.start('prevent-app-suspension');const say=++aktif;const nabiz=setInterval(()=>r.write('{}\n'),10000);
-      try{if(say>2)throw{code:'rate_limited'};const b=await govde(q,2e7);const s=await sorCalis(t=>r.write(JSON.stringify({t})+'\n'),c.signal,{kisa:!!b.kisa,zor:!!b.zor,metin:String(b.metin||'').slice(0,60000),resimler:(b.resimler||[]).slice(0,5).map(x=>Buffer.from(String(x),'base64'))});r.write(JSON.stringify({son:s})+'\n')}catch(e){r.write(JSON.stringify({son:hataYap(e)})+'\n')}finally{aktif--;clearInterval(nabiz);powerSaveBlocker.stop(uyku);r.end()}return}
+      try{if(say>2)throw{code:'rate_limited'};const b=await govde(q,2e7);const s=await sorCalis(t=>r.write(JSON.stringify({t})+'\n'),c.signal,{kisa:b.kisa==='az'?'az':!!b.kisa,zor:!!b.zor,metin:String(b.metin||'').slice(0,60000),resimler:(b.resimler||[]).slice(0,5).map(x=>Buffer.from(String(x),'base64'))});r.write(JSON.stringify({son:s})+'\n')}catch(e){r.write(JSON.stringify({son:hataYap(e)})+'\n')}finally{aktif--;clearInterval(nabiz);powerSaveBlocker.stop(uyku);r.end()}return}
   }
   const d=path.join(SAYFA,ne||'index.html');if(q.method!=='GET'||!d.startsWith(SAYFA+path.sep)||!TUR[path.extname(d)]){r.writeHead(404);return r.end()}
   fs.readFile(d,(e,v)=>{if(e){r.writeHead(404);return r.end()}r.setHeader('Content-Type',TUR[path.extname(d)]);r.end(v)})}
@@ -109,6 +115,6 @@ function pencereAc(){win=new BrowserWindow({width:1280,height:860,minWidth:380,m
 app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus()}});
 app.whenReady().then(()=>{try{ayar={...ayar,...JSON.parse(fs.readFileSync(dosya(),'utf8'))}}catch{}
   if(ayar.zorModel==='qwen3-vl:30b-thinking'){ayar.zorModel='qwen3-vl:30b-a3b-thinking';yaz()}
-  session.defaultSession.setPermissionRequestHandler((w,p,cb)=>cb(p==='fullscreen'));sunucuAyarla();pencereAc();setTimeout(guncelle,4000);setTimeout(sesIndir,2500);setInterval(guncelle,6*36e5);app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)pencereAc()})});
+  session.defaultSession.setPermissionRequestHandler((w,p,cb)=>cb(p==='fullscreen'));sunucuAyarla();pencereAc();setTimeout(()=>dogal.baslat(),6000);setTimeout(guncelle,4000);setTimeout(sesIndir,2500);setInterval(guncelle,6*36e5);app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)pencereAc()})});
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit()});
 };

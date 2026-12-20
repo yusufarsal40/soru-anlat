@@ -41,11 +41,145 @@ index 7e951ba..f1dcf42 100644
 +target_link_libraries(dogal PRIVATE ${_dl})
 +target_include_directories(dogal PRIVATE . voxcpm2 ../..)
 +target_compile_features(dogal PRIVATE cxx_std_17)
+diff --git a/tools/omni/voxcpm2/voxcpm2_cfm.cpp b/tools/omni/voxcpm2/voxcpm2_cfm.cpp
+index 20a487a..112c4a3 100644
+--- a/tools/omni/voxcpm2/voxcpm2_cfm.cpp
++++ b/tools/omni/voxcpm2/voxcpm2_cfm.cpp
+@@ -131,6 +131,19 @@ ggml_tensor * UnifiedCFMSolver::solve(ggml_context *      ctx,
+                 combined_time_embedding = time_embedding_from_table(ctx, precomputed_time_table,
+                                                                     dit_model.config.transformer.hidden_size, step - 1);
+             }
++            // Son adımlarda yalnız koşullu tahmin: sesin ana hatları ilk adımlarda oluşur, süre kısalır.
++            if (config.rehber_adim > 0 && step > zero_init_steps + config.rehber_adim) {
++                const int     hs = dit_model.config.transformer.hidden_size;
++                ggml_tensor * te = dit_model.build_time_embedding(ctx, ggml_arange(ctx, t, t + 1.0f, 1.0f));
++                if (delta_time_zero) te = ggml_add(ctx, te, delta_time_zero);
++                te                  = ggml_reshape_2d(ctx, te, hs, 1);
++                const int     mt = static_cast<int>(mu->ne[0] / hs);
++                ggml_tensor * on = dit_model.config.combine_mu_time ? ggml_add(ctx, ggml_reshape_2d(ctx, mu, hs, 1), te)
++                                                                    : ggml_concat(ctx, ggml_reshape_2d(ctx, mu, hs, mt), te, 1);
++                velocity = dit_model.forward_projected(ctx, dit_model.project_input(ctx, x), on, cond_proj,
++                                                       dit_model.config.combine_mu_time ? 1 : mt + 1, prefix_len,
++                                                       static_cast<int>(x->ne[1]));
++            } else
+             velocity = compute_velocity_with_cfg(ctx, x, mu, cond_proj, prefix_len, delta_time_zero,
+                                                  combined_time_embedding, t, cfg_rate, use_cfg_zero_star, dit_model);
+         }
+diff --git a/tools/omni/voxcpm2/voxcpm2_cfm.h b/tools/omni/voxcpm2/voxcpm2_cfm.h
+index 6315118..bc63dab 100644
+--- a/tools/omni/voxcpm2/voxcpm2_cfm.h
++++ b/tools/omni/voxcpm2/voxcpm2_cfm.h
+@@ -14,6 +14,7 @@ struct VoxCPM2CFMConfig {
+     float temperature        = 1.0f;
+     float sway_sampling_coef = 1.0f;
+     bool  use_cfg_zero_star  = true;
++    int   rehber_adim        = 0;
+ };
+ 
+ struct UnifiedCFMSolver {
+diff --git a/tools/omni/voxcpm2/voxcpm2_llm.cpp b/tools/omni/voxcpm2/voxcpm2_llm.cpp
+index b2544e3..0b0a954 100644
+--- a/tools/omni/voxcpm2/voxcpm2_llm.cpp
++++ b/tools/omni/voxcpm2/voxcpm2_llm.cpp
+@@ -39,7 +39,7 @@ bool MiniCPMLM::init(const std::string & path, int n_gpu_layers) {
+ 
+     // Create context
+     struct llama_context_params cparams_local = llama_context_default_params();
+-    cparams_local.n_ctx       = 32768;
++    cparams_local.n_ctx       = 2048;  // Soru Anlatıcı: kısa cümleler; 32768 yaklaşık 1 GB boşa ayırıyordu
+     cparams_local.n_batch     = 1024;
+     cparams_local.embeddings  = true;
+     cparams_local.offload_kqv = true;
 diff --git a/tools/omni/voxcpm2/voxcpm2_runtime.cpp b/tools/omni/voxcpm2/voxcpm2_runtime.cpp
-index 1360ccd..2c42467 100644
+index 1360ccd..f6f7903 100644
 --- a/tools/omni/voxcpm2/voxcpm2_runtime.cpp
 +++ b/tools/omni/voxcpm2/voxcpm2_runtime.cpp
-@@ -1569,25 +1569,34 @@ std::vector<int32_t> VoxCPM2Runtime::tokenize_text(const std::string & text, boo
+@@ -1,3 +1,4 @@
++#include <chrono>
+ #include "voxcpm2_runtime.h"
+ 
+ #include "ggml-alloc.h"
+@@ -387,7 +388,7 @@ bool VoxCPM2ResidualLM::init_from_gguf(const std::string & path, ggml_backend_t
+     config.n_heads        = 16;
+     config.n_kv_heads     = 2;
+     config.head_dim       = config.hidden_size / config.n_heads;
+-    config.max_length     = 32768;
++    config.max_length     = 2048;
+     config.use_flash_attn = false;
+ 
+     // Read no_rope from GGUF metadata; default to false for v0.5/v1.5 models
+@@ -859,14 +860,19 @@ bool VoxCPM2Runtime::prefill(const VoxCPM2PrefillInputs & inputs) {
+ 
+     std::vector<float> feat_embed(static_cast<size_t>(hidden) * static_cast<size_t>(seq_len), 0.0f);
+     if (has_feat) {
+-        std::vector<float> loc_hidden = run_locenc_sequence(inputs.audio_feat, seq_len);
+-        if (loc_hidden.empty()) {
+-            return fail("LocEnc sequence forward failed");
++        // Yalnız ses parçaları işlenir ve aynı örnek ses için sonuç saklanır (her parça bağımsızdır).
++        std::vector<float> paket; std::vector<int> yer;
++        for (int i = 0; i < seq_len; ++i) if (feat_mask[(size_t) i]) {
++            const float * f = inputs.audio_feat.data() + (size_t) i * patch_elems; paket.insert(paket.end(), f, f + patch_elems); yer.push_back(i);
+         }
+-        feat_embed = run_enc_to_lm(loc_hidden, seq_len);
+-        if (feat_embed.empty()) {
+-            return fail("enc_to_lm projection failed");
++        if (paket != loc_anahtar) {
++            std::vector<float> loc_hidden = run_locenc_sequence(paket, (int) yer.size());
++            if (loc_hidden.empty()) return fail("LocEnc sequence forward failed");
++            loc_deger = run_enc_to_lm(loc_hidden, (int) yer.size());
++            if (loc_deger.empty()) return fail("enc_to_lm projection failed");
++            loc_anahtar = std::move(paket);
+         }
++        for (size_t k = 0; k < yer.size(); ++k) std::copy_n(loc_deger.data() + k * hidden, (size_t) hidden, feat_embed.data() + (size_t) yer[k] * hidden);
+ 
+         for (int i = 0; i < seq_len; ++i) {
+             if (feat_mask[static_cast<size_t>(i)] == 0) {
+@@ -1166,6 +1172,7 @@ bool VoxCPM2Runtime::run_decode_front_half(const std::vector<float> &    noise,
+         return fail("decode noise size does not match feat_dim * patch_size");
+     }
+ 
++    if (onceki_rehber != params.rehber_adim) { cached_front_half.free_graph(); onceki_rehber = params.rehber_adim; cfm_solver.config.rehber_adim = params.rehber_adim; }
+     if (!ensure_decode_front_half_graph(params.inference_timesteps, params.cfg_value)) {
+         return false;
+     }
+@@ -1228,9 +1235,11 @@ VoxCPM2DecodeStepResult VoxCPM2Runtime::decode_step(const std::vector<float> &
+         return result;
+     }
+ 
++    const auto z0 = std::chrono::steady_clock::now();
+     if (!run_decode_front_half(noise, params, result)) {
+         return result;
+     }
++    const auto z1 = std::chrono::steady_clock::now();
+     if (!finite_vector(result.latent_patch) || !finite_vector(result.current_embed)) {
+         fail("decode_step produced non-finite patch or embedding");
+         return {};
+@@ -1255,6 +1264,7 @@ VoxCPM2DecodeStepResult VoxCPM2Runtime::decode_step(const std::vector<float> &
+         return {};
+     }
+ 
++    const auto z2 = std::chrono::steady_clock::now();
+     lm_hidden = run_fsq(base_hidden, 1);
+     if (lm_hidden.size() != static_cast<size_t>(hidden)) {
+         fail("FSQ decode hidden forward failed");
+@@ -1272,6 +1282,8 @@ VoxCPM2DecodeStepResult VoxCPM2Runtime::decode_step(const std::vector<float> &
+         return {};
+     }
+ 
++    const auto z3 = std::chrono::steady_clock::now();
++    sure_dit += std::chrono::duration<double>(z1 - z0).count(); sure_lm += std::chrono::duration<double>(z2 - z1).count(); sure_res += std::chrono::duration<double>(z3 - z2).count();
+     prefix_feat_cond = result.latent_patch;
+     output_pool.push_back(result.latent_patch);
+     ++audio_frame_count;
+@@ -1369,6 +1381,7 @@ std::vector<float> VoxCPM2Runtime::decode_pool_range_to_waveform(int start_patch
+         return {};
+     }
+ 
++    if (getenv("DOGAL_SURE")) fprintf(stderr, "BELLEK vae %.0f MB, %d parca\n", ggml_gallocr_get_buffer_size(galloc, 0) / 1048576.0, n_patches);
+     ggml_backend_tensor_set(latents_t, latents.data(), 0, latents.size() * sizeof(float));
+     audio_vae.prepare_decode_inputs();
+     if (ggml_backend_graph_compute(backend, graph) != GGML_STATUS_SUCCESS) {
+@@ -1569,25 +1582,34 @@ std::vector<int32_t> VoxCPM2Runtime::tokenize_text(const std::string & text, boo
          return {};
      }
  
@@ -98,15 +232,88 @@ index 1360ccd..2c42467 100644
      return expand_multichar_cjk_tokens(ids);
  }
  
+@@ -1768,9 +1790,12 @@ std::vector<float> VoxCPM2Runtime::generate(const std::string & text, const VoxC
+     return generate_tokens(token_ids, params);
+ }
+ 
++static std::chrono::steady_clock::time_point sure_son;
++#define SURE(ad) do { const auto _n = std::chrono::steady_clock::now(); if (getenv("DOGAL_SURE")) fprintf(stderr, "SURE %s %.2f\n", ad, std::chrono::duration<double>(_n - sure_son).count()); sure_son = _n; } while (0)
+ std::vector<float> VoxCPM2Runtime::generate_with_clone(const std::string &           text,
+                                                        const std::vector<float> &    reference_wav,
+                                                        const VoxCPM2GenerateParams & params) {
++    sure_son = std::chrono::steady_clock::now();
+     std::vector<int32_t> token_ids = tokenize_text(text, false, true);
+     if (token_ids.empty()) {
+         if (last_error_msg.empty()) {
+@@ -1779,10 +1804,15 @@ std::vector<float> VoxCPM2Runtime::generate_with_clone(const std::string &
+         return {};
+     }
+ 
+-    std::vector<float> reference_feat = encode_reference_audio(reference_wav, params.reference_sample_rate);
++    // Aynı örnek ses her cümlede yeniden işlenmesin.
++    std::vector<float> & reference_feat = ref_onbellek[{ reference_wav.data(), reference_wav.size() }];
+     if (reference_feat.empty()) {
+-        return {};
++        reference_feat = encode_reference_audio(reference_wav, params.reference_sample_rate);
++        if (reference_feat.empty()) {
++            return {};
++        }
+     }
++    SURE("ornek");
+ 
+     VoxCPM2PrefillInputs inputs;
+     if (!build_reference_prefill_inputs(token_ids, reference_feat, params.append_audio_start, inputs)) {
+@@ -1795,11 +1825,15 @@ std::vector<float> VoxCPM2Runtime::generate_with_clone(const std::string &
+     if (!prefill(inputs)) {
+         return {};
+     }
++    SURE("on");
+     decode_loop(params, nullptr);
++    SURE("dongu");
+     if (!last_error_msg.empty()) {
+         return {};
+     }
+-    return decode_to_waveform(params.target_sr);
++    std::vector<float> dalga = decode_to_waveform(params.target_sr);
++    SURE("vae");
++    return dalga;
+ }
+ 
+ std::vector<float> VoxCPM2Runtime::generate_with_continuation(const std::string &           target_text,
 diff --git a/tools/omni/voxcpm2/voxcpm2_runtime.h b/tools/omni/voxcpm2/voxcpm2_runtime.h
-index bb0cc6f..c2c7210 100644
+index bb0cc6f..1f7740c 100644
 --- a/tools/omni/voxcpm2/voxcpm2_runtime.h
 +++ b/tools/omni/voxcpm2/voxcpm2_runtime.h
-@@ -203,6 +203,7 @@ struct VoxCPM2Runtime {
+@@ -1,5 +1,6 @@
+ #pragma once
+ 
++#include <map>
+ #include "ggml-alloc.h"
+ #include "voxcpm2_audiovae.h"
+ #include "voxcpm2_cfm.h"
+@@ -25,6 +26,7 @@ using VoxCPM2AudioChunkCallback = std::function<bool(const std::vector<float> &
+ struct VoxCPM2GenerateParams {
+     int      max_steps             = 200;
+     int      min_steps             = 2;
++    int rehber_adim = 0;  // 0: her adımda CFG, n: yalnız ilk n adımda
+     int      inference_timesteps   = 10;
+     float    cfg_value             = 2.0f;
+     float    temperature           = 1.0f;
+@@ -174,6 +176,8 @@ struct VoxCPM2Runtime {
+ 
+     void reset_state();
+     void set_n_threads(int n_threads);
++    int onceki_rehber = 0; std::vector<float> loc_anahtar, loc_deger;
++    double sure_dit = 0, sure_lm = 0, sure_res = 0;
+     void free();
+ 
+     bool initialized() const { return is_initialized; }
+@@ -203,6 +207,8 @@ struct VoxCPM2Runtime {
      std::unordered_map<int32_t, std::vector<int32_t>> cjk_split_map;
      std::unordered_map<int32_t, std::vector<int32_t>> cjk_prefix_single_split_map;
      std::unordered_set<int32_t>                       cjk_token_ids;
 +    std::unordered_map<std::string, int32_t>          bpe_map;
++    std::map<std::pair<const float *, size_t>, std::vector<float>> ref_onbellek;
  
      // Cached decode-front-half graph (CFM solve + LocEnc + stop predictor).
      // Built once per (timesteps, cfg_value) pair and reused across decode steps.
